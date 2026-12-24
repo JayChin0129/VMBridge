@@ -1,0 +1,190 @@
+.projectHome {
+  width: min(100%, 680px);
+  margin: auto;
+  padding: 10px 2px;
+}
+.projectHome h1 {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 23px;
+}
+.projectIcon {
+  display: grid;
+  place-items: center;
+  height: 48px;
+  width: 48px;
+  background: var(--tint);
+  color: var(--accent);
+  border-radius: 15px;
+  margin-right: 6px;
+}
+.connection {
+  margin: 20px 0;
+  display: grid;
+  gap: 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  padding: 16px;
+  border-radius: 13px;
+  font-size: 12px;
+}
+.connection strong {
+  min-width: 65px;
+}
+.connection code,
+.bridgepath {
+  overflow-wrap: anywhere;
+  font:
+    13px/1.6 Consolas,
+    monospace;
+  color: var(--muted);
+  user-select: text;
+}
+.connection svg,
+.lastResult svg {
+  color: var(--accent);
+}
+.addFolder {
+  width: 100%;
+  min-height: 104px;
+  margin: 22px 0;
+  color: var(--accent);
+  background: var(--tint);
+}
+.guide {
+  margin-top: 16px;
+}
+.lastResult {
+  display: grid;
+  gap: 12px;
+  text-align: left;
+  border: 1px solid var(--line);
+  padding: 15px;
+  width: 100%;
+  margin-top: 18px;
+  border-radius: 13px;
+}
+.lastResult > .row {
+  min-width: 0;
+}
+.outcome {
+  font-size: 13px;
+}
+.ok {
+  color: var(--accent);
+}
+.fail,
+.fail svg,
+.minus {
+  color: var(--warn);
+}
+.modal.wide {
+  width: min(710px, 92vw);
+}
+.bridge {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.bridge strong {
+  overflow-wrap: anywhere;
+}
+.bridge .bridgepath {
+  background: var(--panel);
+  border-radius: 9px;
+  padding: 10px 14px;
+}
+.bridge p,
+.bridge pre,
+.bridge input {
+  margin: 0;
+}
+.bridge input {
+  font:
+    14px Consolas,
+    monospace;
+}
+.bridge .stats {
+  font-size: 13px;
+  color: var(--accent);
+}
+.stats svg:nth-child(2) {
+  margin-left: 12px;
+}
+.clean {
+  padding: 9px 0;
+  font-size: 13px;
+}
+.changeList {
+  max-height: 23vh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.changeList button {
+  width: 100%;
+  border-radius: 0;
+  text-align: left;
+}
+.changeList button + button {
+  border-top: 1px solid var(--line);
+}
+.changeList button span:first-child {
+  min-width: 108px;
+  font-size: 12px;
+}
+.changeList button span:nth-child(2) {
+  font:
+    13px Consolas,
+    monospace;
+}
+.diff {
+  max-height: 49vh;
+  tab-size: 4;
+}
+.diff .plus {
+  color: var(--accent);
+  background: var(--tint);
+}
+.diff .minus {
+  background: var(--warm);
+}
+.runLog {
+  background: #131d1d;
+  color: #e4f1ef;
+  max-height: 36vh;
+}
+@media (max-width: 970px) {
+  .projectbar button {
+    font-size: 12px;
+    padding: 6px;
+  }
+  .projectHome small {
+    white-space: normal;
+  }
+}
+.demo {
+  text-align: left;
+  max-width: 560px;
+  border: 1px solid var(--line);
+  margin: 21px auto 0;
+  padding: 14px 16px;
+  gap: 12px;
+  border-radius: 14px;
+}
+.demo button svg {
+  transform: rotate(45deg);
+}
+.demo p {
+  margin-bottom: 0;
+}
+.demo strong {
+  font-weight: 600;
+}
+.demo .projectIcon {
+  height: 38px;
+  width: 38px;
+}
+.demo .projectIcon svg {
+  height: 20px;
+}

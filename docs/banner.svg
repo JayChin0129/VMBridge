@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" width="1200" height="300" role="img" aria-labelledby="title">
+<title id="title">VMBridge — Windows to Linux and back</title>
+<defs>
+  <linearGradient id="bg" x2="1" y2=".45"><stop stop-color="#0b1b25"/><stop offset="1" stop-color="#0e393a"/></linearGradient>
+  <linearGradient id="logo" x2=".8" y2="1"><stop stop-color="#19bca1"/><stop offset="1" stop-color="#087168"/></linearGradient>
+  <pattern id="points" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.3" fill="#6fd1be" opacity=".21"/></pattern>
+  <linearGradient id="fade"><stop stop-color="white" stop-opacity="0"/><stop offset="1" stop-color="white"/></linearGradient>
+  <mask id="grid"><path fill="url(#fade)" d="M380 0h820v300H380z"/></mask>
+</defs>
+<rect width="1200" height="300" rx="24" fill="url(#bg)"/>
+<path fill="url(#points)" mask="url(#grid)" d="M380 0h820v300H380z"/>
+<g transform="translate(56 69) scale(1.7)">
+<rect x="1" y="1" width="46" height="46" rx="14" fill="url(#logo)"/>
+<path d="m9 15 9 19 6-12 6 12 9-19" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="m19 14 5-3 5 3-5 3z" fill="#a8f6d8"/>
+</g>
+<g font-family="Segoe UI,Arial,sans-serif" fill="#f0fffb">
+<text x="158" y="135" font-weight="700" font-size="77" letter-spacing="-3">VMBridge</text>
+<text x="58" y="205" font-size="30" font-weight="500">Code locally. Test in Linux.</text>
+<text x="58" y="246" font-size="30" fill="#78e8c7">Bring back the fix.</text>
+</g>
+<g stroke-linecap="round" stroke-linejoin="round" fill="none">
+<g stroke="#68d6bf" stroke-width="3">
+<path d="M758 114h190l-11-11m11 11-11 11M948 166H758l11-11m-11 11 11 11"/>
+</g>
+<g fill="#11292f" stroke="#9bdfd4" stroke-width="3.5">
+<rect x="593" y="72" width="164" height="122" rx="15"/>
+<path d="M595 99h160M661 195v14h28v-14m-45 15h62"/>
+<rect x="954" y="72" width="164" height="122" rx="15"/>
+<path d="M957 99h158"/>
+</g>
+<g stroke="#68e8c1" stroke-width="6">
+<path d="m655 126-19 18 19 18m40-36 19 18-19 18m-14-41-13 46"/>
+<path d="m996 124 22 19-22 19m35 0h39"/>
+</g>
+<path stroke="#a1d3ca" stroke-width="6" stroke-dasharray="1 11" d="M609 86h28M970 86h28"/>
+</g>
+<g fill="#ace8d9" font-family="Consolas,monospace" font-size="19" text-anchor="middle" letter-spacing="2">
+<text x="675" y="248">WINDOWS</text><text x="1036" y="248">LINUX VM</text>
+<text x="854" y="99" font-size="15">SYNC</text><text x="854" y="194" font-size="15">DIFF</text>
+</g></svg>

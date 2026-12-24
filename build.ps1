@@ -1,0 +1,25 @@
+$ErrorActionPreference='Stop'
+Set-Location $PSScriptRoot
+if(Test-Path '.tools/go/bin/go.exe') { $env:Path="$PSScriptRoot\.tools\go\bin;$env:Path" }
+if(-not (Get-Command npm.cmd -ErrorAction SilentlyContinue)) { $env:Path="$env:ProgramFiles\nodejs;$env:Path" }
+$env:CGO_ENABLED='0'
+Push-Location "$PSScriptRoot/ui"
+try {
+  npm.cmd ci
+  if ($LASTEXITCODE) { throw "npm ci" }
+  npm.cmd test
+  if ($LASTEXITCODE) { throw "frontend tests" }
+  npm.cmd run build
+  if ($LASTEXITCODE) { throw "frontend" }
+} finally { Pop-Location }
+New-Item -ItemType Directory -Force build | Out-Null
+go test -count=1 .
+if ($LASTEXITCODE) { throw "go tests" }
+go vet .
+if ($LASTEXITCODE) { throw "go vet" }
+go build -trimpath -tags production -ldflags="-s -w -H windowsgui" -o build/VMBridge.exe .
+if ($LASTEXITCODE) { throw "go build" }
+./scripts/notices.ps1
+Copy-Item docs -Destination build -Recurse -Force
+Copy-Item AGENTS.md,CHANGELOG.md -Destination build -Force
+Copy-Item examples -Destination build -Recurse -Force

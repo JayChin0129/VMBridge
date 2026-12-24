@@ -1,0 +1,14 @@
+.tools/
+ui/node_modules/
+ui/dist/
+build/
+*.exe
+*.log
+.env*
+*.pem
+*.key
+
+release/
+__pycache__/
+*.pyc
+.vmbridge-*.bak*
