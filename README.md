@@ -1,77 +1,32 @@
-<p align="center"><img src="docs/banner.svg" width="100%" alt="VMBridge · Windows ↔ Linux VM"></p>
+# VMBridge · 0.6.0 preview
 
-<p align="center">
-  <a href="https://github.com/JayChin0129/VMBridge/actions/workflows/windows.yml"><img src="https://github.com/JayChin0129/VMBridge/actions/workflows/windows.yml/badge.svg" alt="Windows build"></a>
-  <a href="https://github.com/JayChin0129/VMBridge/releases/tag/v0.5.0"><img src="https://img.shields.io/badge/preview-v0.5.0-14786e" alt="Preview 0.5.0"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-35546b" alt="MIT license"></a>
-</p>
+**Develop on Windows. Run on Linux.** · [简体中文](README.zh-CN.md)
 
-<p align="center">
-  <a href="https://github.com/JayChin0129/VMBridge/releases/tag/v0.5.0"><b>下载 Windows 版 · Download for Windows</b></a>
-  &nbsp; · &nbsp; <a href="README.zh-CN.md">中文指南</a>
-  &nbsp; · &nbsp; <a href="docs/QUICKSTART.md">English guide</a>
-  &nbsp; · &nbsp; <a href="SECURITY.md">Security</a>
-</p>
+A local-first AI development workspace for Windows x64 and Linux guests. Keep editing in IntelliJ IDEA, PyCharm or VS Code. Open a folder before connecting a VM. Review the sync, run a saved profile, then bring the results back. This workflow works with AI offline.
 
-## VMBridge · 在 Windows 写代码，在 Linux 测试，把修复带回来
+**Your Code. Your Machine. Your Rules.**
 
-把一个 Windows 项目文件夹拖进 VMBridge，绑定到已有的 Linux 虚拟机。改完代码后，点 **同步与测试**，只上传变动的文件。测试失败时可以把错误交给 AI 排查，修好后逐行核对差异，再把选中的文件取回 Windows。
+## Try your project
 
-Keep your editor on Windows and run your tests in the Linux VM you already use. VMBridge compares both copies, uploads changed files and shows the command’s exit code. If you fix a bug in the VM, review the diff and bring the file back to Windows.
+1. Start `build/VMBridge.exe` (or `VMBridge.exe` from the extracted bundle) on Windows with WebView2. Choose a dedicated folder on a fixed drive, or drop it into the window. Review files and proposed edits locally.
+2. Connect a running VMware guest or enter an SSH endpoint. Verify the exact host fingerprint independently. The guest needs SSH and SFTP. No guest AI installation or background agent is required.
+3. Review the first upload, or create only the guest directory for a Windows Maven build. Check exclusions and avoid secrets. Later syncs compare the common version and both copies.
+4. Choose **Profiles**. Select a script or Maven build, review the plan and test it. After a successful run you can save it. **Run** starts the default profile in one click. New uploads, execution and higher-risk steps still require review.
+5. Inspect logs and local diagnostics. Preview changed results, then confirm retrieval. A tracked guest text fix uses a separate diff and backup.
 
-**同步、测试和取回代码都不需要 API Key。** AI is optional. Nothing AI-specific needs to be installed in the guest.
+| Workflow | What the preview supports |
+| --- | --- |
+| Python | Entry selection, interpreter and virtual environment checks, approved pip operations, bounded result discovery |
+| Java | Maven on Windows or Linux, optional Windows wrapper, executable JAR selection and upload, foreground execution and port indication |
+| Custom | A synced script with an approved guest interpreter, separate arguments and optional guest variable names |
+| Windows–Linux service bridge | Inspect one selected Windows TCP port. Explicitly forward a loopback service through a temporary reverse SSH tunnel |
+| Bring your own AI | Offline by default, loopback-only local AI, or a compatible cloud API. Review filtered request bodies and optionally approve each submission |
+| AI-assisted diagnostics | Review a short error draft or select a source excerpt. A JSON profile proposal opens an editable form. Only a user-started plan runs |
 
-## 一个边界条件，三条测试 · Try the shipping example
+## Build and limitations
 
-订单满 50 元免运费。49.99 元和 50.01 元的测试都通过了，为什么恰好 50 元时还在收运费？
+Use PowerShell 7, Go 1.27.5, Node 24, npm and Python 3 on Windows x64. Run `./build.ps1`. Keep the executable, license and third-party notices together. The preview is unsigned.
 
-Shipping is free on orders of $50 or more. Two tests pass, but the one at exactly $50 fails. The [bundled Python example](examples/shipping) lets you try the whole workflow without touching your own code.
+Windows programs and project builds have the user's privileges. Review third-party code and downloads separately. Only trusted guests should receive files or forwarded services. VMware snapshots remain experimental. Local validation used real Windows tools with loopback SSH/SFTP and model fixtures. Live Linux, external providers and snapshot restore require separate validation.
 
-1. **连接 · Connect** — 打开 VMBridge，连接带有 SSH、SFTP 和 Python 3 的 Linux 虚拟机。Verify the host fingerprint in the guest console.
-2. **复现 · Reproduce** — 点「创建示例」，检查文件并上传。Choose **Try example → Sync & test** and run `python3 -m unittest discover`.
-3. **修复 · Fix** — 请 AI 排查，或在虚拟机里手动改这一行。Ask AI to diagnose the failure or edit the guest copy of `main.py` yourself.
-
-```diff
--    if subtotal_cents > 5000:
-+    if subtotal_cents >= 5000:
-```
-
-4. **带回 · Bring it back** — 重跑测试，查看差异，确认取回。Run the tests again, then **Compare & pull**. VMBridge backs up the Windows original before replacing it.
-
-## 日常开发 · Everyday development
-
-| 功能 | 中文 | English |
-| --- | --- | --- |
-| **Project Bridge** | 比较两端与上次同步版本，双端冲突时停止覆盖。 | A shared baseline distinguishes local edits from guest fixes and flags conflicts. |
-| **VM Memory** | 每台虚拟机单独保存工具版本、服务笔记和项目对话。 | Keep tool versions, service notes and conversations scoped to each VM. |
-| **AI Workspace** | 审阅错误摘要后再发送，按任务选择审批方式和预算。 | Review the diagnostic prompt, choose tool permissions and set a task budget. |
-| **Checkpoints** | 实验性 VMware 快照可关联任务，恢复需要单独确认。 | Experimental VMware snapshots are linked to tasks. Reverting requires confirmation. |
-
-**项目识别 · Project detection** &nbsp; Python · Node.js · Go · Maven · Gradle · Rust · Make
-
-**模型接入 · Optional AI** &nbsp; OpenAI · DeepSeek · Ollama · LM Studio · OpenAI-compatible endpoints
-
-## 开始使用 · Get started
-
-- **Windows 10/11 x64 + WebView2** — [下载便携包 / Get the portable ZIP](https://github.com/JayChin0129/VMBridge/releases/tag/v0.5.0)，解压后运行 `VMBridge.exe`。This preview is unsigned.
-- **VMware Workstation** — 自动发现 IP 需要 VMware Tools 或 open-vm-tools。Manual SSH connections also work.
-- **源码构建 · Build** — Windows PowerShell 7, Go 1.27.5, Node.js 24, npm. Install Python 3 for the integration example.
-
-```powershell
-git clone https://github.com/JayChin0129/VMBridge.git
-cd VMBridge
-./build.ps1
-```
-
-> [!IMPORTANT]
-> 只运行可信项目。同步按需触发，不自动删除文件。取回仅适用于已跟踪的文本文件，快照不能替代备份。
->
-> Run trusted projects only. Sync is manual. Deletions never propagate. Pull supports tracked text files. Keep independent backups.
-
-## 参与项目 · Contribute
-
-欢迎在 [Issues](https://github.com/JayChin0129/VMBridge/issues) 分享使用场景或复现步骤。请移除密钥、内网地址和私人项目内容。
-
-Found a workflow that breaks? Include your Windows version, guest distribution and a minimal example. Please remove credentials, private addresses and source code you cannot share.
-
-[验证范围 · Test coverage](docs/VALIDATION.md) · [架构 · Architecture](docs/ARCHITECTURE.md) · [更新记录 · Changelog](CHANGELOG.md) · [MIT](LICENSE)
+[Quick start](docs/QUICKSTART.md) · [Privacy](docs/PRIVACY.md) · [Security](SECURITY.md) · [Architecture](docs/ARCHITECTURE.md) · [Validation](docs/VALIDATION.md) · [MIT](LICENSE)

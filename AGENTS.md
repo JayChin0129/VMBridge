@@ -1,10 +1,9 @@
-# VMBridge handoff
+# VMBridge handoff · 0.6
 
-Read docs/VALIDATION.md first. Windows x64, Go/Wails v2 with embedded React. Keep this workspace AI-first. No guest daemon, local web server, analytics or automatic publication.
+Read docs/VALIDATION.md first. Windows x64, PowerShell 7, Go/Wails v2, embedded React. Keep the product local-first and usable with AI offline. No guest daemon, local web server, telemetry, automatic publication or product dependency on development assistants.
 
-- Use PowerShell 7 and ./build.ps1. Use Go from PATH on a fresh clone. Close the running application before replacing its executable.
-- For focused checks run npm.cmd test and npm.cmd run build in ui, then go test -count=1 . and go vet . in the root. VMBRIDGE_LIVE=1 opts into local vmrun discovery plus SSH host key acquisition without login. Never snapshot or revert a real VM during automated tests.
-- Keep credentials out of files, logs, remote commands, fixtures and issue reports. Preserve exact host verification, VM identity checks, locked task ownership, default-deny shell approvals, cancellation, bounded context and structured tool calls. Re-run the loopback tests for changes to these boundaries.
-- Generated output lives under build and ui/dist. Keep third-party notices with distributions. Do not publish automatically.
-
-For the 0.5 bridge, retain per-host binding and never marshal an entire Project to the model. Keep a separate confirmation for pull and direct execution. TestBridgeRoundTrip uses Python 3 from PATH, temporary folders and a loopback server. Run the intentional failure example only as described, never as part of an unqualified Python test-discovery job.
+- Use Go on PATH on a fresh clone. Run npm.cmd test and npm.cmd run build in ui, then go test -count=1 . and go vet . at the root. Close VMBridge before replacing its executable with ./build.ps1. Keep third-party notices. Generated output belongs under build and ui/dist.
+- Keep credentials out of source files, fixtures, logs, shell commands and reports. Preserve exact fingerprints, per-account VM and project identity, pinned Windows handles, default-deny shell policy, structured calls, cancellation and bounded context. Never marshal an entire Project to a model. Preserve offline and local-only transport rules and per-request review after compression.
+- Adapters propose typed steps. The shared engine owns execution. Keep local edits, guest pull, direct execution, dependency installation, Windows builds and service forwarding separately reviewed. Retest loopback fixtures after boundary changes. Keep history migration fail-closed.
+- TestBridgeRoundTrip uses Python 3 from PATH and the isolated intentional failure. Never run unqualified Python test discovery. TestSalesAnalysis and TestVerifiedDraft use temporary folders. VMBRIDGE_MAVEN=1 opts into the cached offline Windows Maven fixture. VMBRIDGE_LIVE=1 opts into discovery and a pre-login fingerprint check only. Never snapshot or revert a real VM in automated tests.
+- For development delegation, verify project authorization and select minimum non-sensitive files first. Review diffs and respect local writeback approvals. Do not change external tooling configuration or send workspace data.

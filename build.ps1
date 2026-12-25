@@ -1,5 +1,9 @@
 $ErrorActionPreference='Stop'
 Set-Location $PSScriptRoot
+$target = Join-Path $PSScriptRoot 'build/VMBridge.exe'
+if (Get-Process -Name VMBridge -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $target }) {
+  throw "Close the running VMBridge before replacing its executable."
+}
 if(Test-Path '.tools/go/bin/go.exe') { $env:Path="$PSScriptRoot\.tools\go\bin;$env:Path" }
 if(-not (Get-Command npm.cmd -ErrorAction SilentlyContinue)) { $env:Path="$env:ProgramFiles\nodejs;$env:Path" }
 $env:CGO_ENABLED='0'

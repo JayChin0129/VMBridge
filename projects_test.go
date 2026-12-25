@@ -81,6 +81,11 @@ func TestResume(t *testing.T) {
 	}))
 	defer sv.Close()
 	a.data.Model = Model{sv.URL, "fixture", 10}
+	a.data.Privacy = Privacy{Mode: "local", History: true}
+	if v := a.data.VMs["vm"]; v != nil {
+		v.History[0].Provider = provider(a.data.Model)
+		v.History[0].HostScope = binding(v)
+	}
 	if e = a.Chat("vm", "follow-up", "chat", "old", ""); e != nil {
 		t.Fatal(e)
 	}

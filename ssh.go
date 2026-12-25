@@ -39,6 +39,9 @@ func (w *capped) Write(b []byte) (int, error) {
 	return n, nil
 }
 func execSSH(ctx context.Context, c *ssh.Client, cmd string) Result {
+	if ctx.Err() != nil {
+		return Result{Code: -1, Err: "stopped"}
+	}
 	ctx, cancel := context.WithTimeout(ctx, 45*time.Second)
 	defer cancel()
 	done := make(chan Result, 1)
@@ -123,6 +126,10 @@ func (a *App) Refresh() error {
 	return a.refresh(ctx, c, v)
 }
 func (a *App) closeLocked() {
+	a.closeServicesLocked()
+	a.clearRunLocked()
+	a.view.Outbound = nil
+	a.edit = nil
 	a.preview = nil
 	a.plan = nil
 	if a.client != nil {
@@ -266,7 +273,17 @@ func (a *App) Connect(p Profile, password, approved string) (string, error) {
 		old = &VM{Memory: Memory{}}
 		a.data.VMs[p.ID] = old
 	}
+	oldScope := binding(old)
 	old.Profile = p
+	if !fresh && oldScope != binding(old) {
+		if old.PastMemory == nil {
+			old.PastMemory = map[string]Memory{}
+		}
+		old.PastMemory[oldScope] = old.Memory
+		old.Memory = old.PastMemory[binding(old)]
+		delete(old.PastMemory, binding(old))
+	}
+	a.linkFolders(old)
 	a.data.Last = p.ID
 	if e = a.persist(); e != nil {
 		a.mu.Unlock()

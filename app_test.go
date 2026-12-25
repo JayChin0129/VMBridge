@@ -106,6 +106,11 @@ func TestFallback(t *testing.T) {
 	}
 }
 func server(t *testing.T, password string, commands *atomic.Int32, handler ...func(ssh.Channel, *ssh.Request) bool) (Profile, string) {
+	return serverChannels(t, password, commands, func(ch ssh.Channel, req *ssh.Request, in <-chan *ssh.Request) bool {
+		return len(handler) > 0 && handler[0](ch, req)
+	})
+}
+func serverChannels(t *testing.T, password string, commands *atomic.Int32, handler func(ssh.Channel, *ssh.Request, <-chan *ssh.Request) bool) (Profile, string) {
 	_, key, _ := ed25519.GenerateKey(rand.Reader)
 	signer, _ := ssh.NewSignerFromKey(key)
 	cfg := &ssh.ServerConfig{PasswordCallback: func(_ ssh.ConnMetadata, b []byte) (*ssh.Permissions, error) {
@@ -136,7 +141,7 @@ func server(t *testing.T, password string, commands *atomic.Int32, handler ...fu
 				for ch := range chs {
 					s, requests, _ := ch.Accept()
 					for r := range requests {
-						if len(handler) > 0 && handler[0](s, r) {
+						if handler(s, r, requests) {
 							break
 						}
 						if r.Type != "exec" {
@@ -218,6 +223,7 @@ func TestLoopback(t *testing.T) {
 	}))
 	defer sv.Close()
 	a.data.Model = Model{sv.URL, "fixture", 10}
+	a.data.Privacy = Privacy{Mode: "local", History: true}
 	if e := a.Ask(id, "check", "assist"); e != nil || a.view.Answer != "verified" || cmds.Load() != 1 {
 		t.Fatal(e, a.view.Answer)
 	}

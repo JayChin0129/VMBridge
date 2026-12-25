@@ -14,7 +14,6 @@ import (
 	"maps"
 	"os"
 	"path"
-	"path/filepath"
 	"sort"
 	"strings"
 	"time"
@@ -76,6 +75,9 @@ func (p *BridgePlan) lookup(name string) *Change {
 func (a *App) progress(s string) { a.mu.Lock(); a.view.Progress = s; a.mu.Unlock() }
 
 func withFiles(ctx context.Context, c *ssh.Client, fn func(*sftp.Client) error) error {
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
 	s, e := c.NewSession()
 	if e != nil {
 		return e
@@ -130,6 +132,14 @@ func (a *App) bridge(id, pid, token string, fn func(context.Context, Project, *B
 	}
 	copy := *p
 	a.mu.Unlock()
+	if copy.Root == "" {
+		return errors.New("bindAgain")
+	}
+	g, e := lockRoot(copy.Local, copy.Root)
+	if e != nil {
+		return e
+	}
+	defer g.close()
 	return fn(ctx, copy, plan)
 }
 
@@ -319,12 +329,12 @@ func readPair(c *sftp.Client, pr Project, x *Change) ([]byte, []byte, error) {
 	if x == nil || x.local == "" || x.Bytes > 96<<10 {
 		return nil, nil, errors.New("diffSize")
 	}
-	root, e := os.OpenRoot(pr.Local)
+	root, e := lockRoot(pr.Local, pr.Root)
 	if e != nil {
 		return nil, nil, e
 	}
-	defer root.Close()
-	b, e := root.ReadFile(filepath.FromSlash(x.Name))
+	defer root.close()
+	b, e := root.read(x.Name, 96<<10)
 	if e != nil || hash(string(b)) != x.local {
 		return nil, nil, errors.New("fileChanged")
 	}
@@ -398,11 +408,11 @@ func currentGuest(c *sftp.Client, pr Project, x Change) (fs.FileInfo, error) {
 	}
 	return st, nil
 }
-func pushOne(ctx context.Context, c *sftp.Client, pr Project, r *os.Root, x Change) error {
+func pushOne(ctx context.Context, c *sftp.Client, pr Project, r *guard, x Change) error {
 	if x.Status != "new" && x.Status != "push" {
 		return errors.New("conflict")
 	}
-	f, e := r.Open(filepath.FromSlash(x.Name))
+	f, e := r.open(x.Name)
 	if e != nil {
 		return e
 	}
@@ -410,6 +420,9 @@ func pushOne(ctx context.Context, c *sftp.Client, pr Project, r *os.Root, x Chan
 	info, e := f.Stat()
 	if e != nil || !regular(info) || info.Size() != x.Bytes {
 		return errors.New("fileChanged")
+	}
+	if e = verifySource(f, x.local); e != nil {
+		return e
 	}
 	dst := path.Join(pr.Remote, x.Name)
 	st, e := currentGuest(c, pr, x)
@@ -475,51 +488,18 @@ func pullOne(ctx context.Context, c *sftp.Client, pr Project, p *BridgePlan, nam
 	if e != nil {
 		return "", e
 	}
-	r, e := os.OpenRoot(pr.Local)
+	r, e := lockRoot(pr.Local, pr.Root)
 	if e != nil {
 		return "", e
 	}
-	defer r.Close()
-	file := filepath.FromSlash(name)
-	st, e := r.Lstat(file)
-	if e != nil || !regular(st) {
-		return "", errors.New("unsafePath")
-	}
-	backup := filepath.Join(filepath.Dir(file), ".vmbridge-"+uid()+".bak")
-	tmp := backup + ".tmp"
-	write := func(dst string, b []byte) error {
-		f, e := r.OpenFile(dst, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
-		if e != nil {
-			return e
-		}
-		_, e = f.Write(b)
-		if e == nil {
-			e = f.Sync()
-		}
-		err := f.Close()
-		if e != nil {
-			return e
-		}
-		return err
-	}
-	if e = write(backup, local); e != nil {
-		return "", e
-	}
-	if e = write(tmp, guest); e != nil {
-		return "", e
-	}
-	defer r.Remove(tmp)
-	b, e := r.ReadFile(file)
-	if e != nil || !bytes.Equal(b, local) {
-		return "", errors.New("fileChanged")
-	}
+	defer r.close()
 	if ctx.Err() != nil {
 		return "", ctx.Err()
 	}
-	if e = r.Rename(tmp, file); e != nil {
-		return "", e
+	if suspectFile(guest) {
+		return "", unsafePath
 	}
-	return backup, nil
+	return r.replace(name, hash(string(local)), guest, false, false)
 }
 func (a *App) ApplyBridge(id, pid, token, pull string) (string, error) {
 	var backup string
@@ -534,11 +514,11 @@ func (a *App) ApplyBridge(id, pid, token, pull string) (string, error) {
 		if e != nil {
 			return e
 		}
-		root, e := os.OpenRoot(pr.Local)
+		root, e := lockRoot(pr.Local, pr.Root)
 		if e != nil {
 			return e
 		}
-		defer root.Close()
+		defer root.close()
 		if len(local.hashes) != p.Count {
 			return errors.New("fileChanged")
 		}
@@ -631,7 +611,9 @@ func (a *App) RunProject(id, pid, cmd string) (*Report, error) {
 		}
 		a.plan = nil
 		project := a.data.VMs[id].project(pid)
-		project.Last = report
+		if !a.data.Privacy.NoHistory {
+			project.Last = report
+		}
 		return a.persist()
 	})
 	return report, e

@@ -1,3 +1,10 @@
+export type Privacy = {
+  Mode: string;
+  Strict: boolean;
+  NoHistory: boolean;
+  History: boolean;
+  Memory: boolean;
+};
 export type Profile = {
   ID: string;
   Name: string;
@@ -17,7 +24,7 @@ export type Found = {
   Reachable: boolean;
 };
 export type Task = {
-  Limited?: boolean;
+  Title?: string;
   Detached?: boolean;
   Thread?: string;
   Project?: string;
@@ -36,7 +43,8 @@ export type VM = Profile & {
 };
 export type State = {
   data: {
-    Limits: { Rounds: number; Calls: number; KB: number; Tokens: number };
+    Privacy: Privacy;
+    IDE?: Record<string, string>;
     Last: string;
     Local: VM;
     VMs: Record<string, VM>;
@@ -44,6 +52,22 @@ export type State = {
   };
   view: {
     Found: Found[] | null;
+    Outbound?: {
+      URL: string;
+      Payload: string;
+      Bytes: number;
+      Blocked: string[];
+    };
+    Live: string;
+    RunProject: string;
+    RunSteps: string[] | null;
+    PortStatus: string;
+    Artifacts?: {
+      Name: string;
+      Bytes: number;
+      Remote: string;
+      Local: string;
+    }[];
     Active: string;
     Round: number;
     Calls: number;
@@ -222,10 +246,54 @@ export const messages: Record<string, string[]> = {
     "模型已响应，未确认工具能力。",
     "Model responded. Tool support unconfirmed.",
   ],
-  roundLimit: ["已达模型轮数上限", "Model round limit reached"],
-  callLimit: ["已达工具调用次数上限", "Tool call limit reached"],
-  tokenLimit: ["已达 Token 预算", "Token budget reached"],
-  contextLimit: ["已达累计上下文预算", "Cumulative context budget reached"],
+  aiOffline: ["模型已离线，请先选择模型模式", "Choose an AI mode first."],
+  rootChanged: [
+    "目录身份已变化，请重新选择",
+    "Folder identity changed. Reopen the workspace.",
+  ],
+  overlap: ["请使用互不嵌套的项目目录", "Select a non-overlapping workspace."],
+  badRules: [
+    "请填写结果目录（以 / 结尾）或 *.csv 等规则，批量取回只支持目录",
+    "Use output/ or *.csv. Batch pull requires directories.",
+  ],
+  pythonEntry: [
+    "请选择有效入口、解释器，安装依赖必须使用 venv",
+    "Select a synced entry and interpreter. Installs require a venv.",
+  ],
+  envRefs: [
+    "最多 8 个大写变量名，以空格分隔。请勿填写值。",
+    "Use up to eight uppercase names separated by spaces. Omit values.",
+  ],
+  noRequirements: ["找不到依赖声明", "No dependency file found."],
+  jarChoice: [
+    "请指定 target 下可执行 JAR",
+    "Choose a runnable JAR under target.",
+  ],
+  safetyStop: ["检测到异常循环，已停止", "Abnormal loop stopped."],
+  ideMissing: [
+    "找不到 IDE，请选择程序路径",
+    "IDE unavailable. Choose its executable.",
+  ],
+  localListenerOnly: [
+    "服务仅监听本机回环地址，可在可信虚拟机上使用临时转发。",
+    "This service only listens on loopback. Consider a temporary tunnel to a trusted guest.",
+  ],
+  loopbackOnly: ["仅允许回环地址", "Loopback required"],
+  portConflict: ["端口已占用", "Port conflict"],
+  forwardDenied: [
+    "转发被拒绝，请检查 SSH 策略",
+    "Forwarding denied. Check SSH policy.",
+  ],
+  forwardUnverified: [
+    "无法确认仅回环监听，已停止",
+    "Could not verify loopback-only bind.",
+  ],
+  forwardClosed: ["所需转发未开启", "Required tunnel is closed."],
+  notListening: ["请检查 Windows 本机监听", "Check Windows listener."],
+  directUnknown: [
+    "无法验证直连，请检查路由或防火墙",
+    "Could not verify access. Check routing or firewall.",
+  ],
   requestLimit: [
     "单次请求超过 48 KB，请缩短输入",
     "Request exceeds 48 KB. Shorten your prompt.",
@@ -235,10 +303,6 @@ export const messages: Record<string, string[]> = {
   argumentLimit: [
     "工具参数过长，请分段处理",
     "Tool arguments too long. Split the operation.",
-  ],
-  budget: [
-    "达到本次任务的执行或上下文上限。",
-    "Execution or context limit reached.",
   ],
   repeat: ["检测到重复调用，已停止。", "Repeated call stopped."],
   invalidTool: [

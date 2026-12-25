@@ -163,28 +163,3 @@
     white-space: normal;
   }
 }
-.demo {
-  text-align: left;
-  max-width: 560px;
-  border: 1px solid var(--line);
-  margin: 21px auto 0;
-  padding: 14px 16px;
-  gap: 12px;
-  border-radius: 14px;
-}
-.demo button svg {
-  transform: rotate(45deg);
-}
-.demo p {
-  margin-bottom: 0;
-}
-.demo strong {
-  font-weight: 600;
-}
-.demo .projectIcon {
-  height: 38px;
-  width: 38px;
-}
-.demo .projectIcon svg {
-  height: 20px;
-}

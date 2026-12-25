@@ -17,7 +17,7 @@ import (
 
 func validate(m Model) error {
 	u, e := url.Parse(m.URL)
-	if e != nil || u.Hostname() == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" || m.Name == "" || m.Timeout < 5 || m.Timeout > 600 {
+	if e != nil || u.Hostname() == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" || redact(m.URL) != m.URL || redact(m.Name) != m.Name || m.Name == "" || m.Timeout < 5 || m.Timeout > 600 {
 		return errors.New("invalid")
 	}
 	if u.Scheme != "https" && !(u.Scheme == "http" && (u.Hostname() == "localhost" || net.ParseIP(u.Hostname()).IsLoopback())) {
@@ -62,14 +62,77 @@ func request(ctx context.Context, m Model, key string, messages []M, withTools b
 		return out, e
 	}
 	client := http.Client{Timeout: time.Duration(m.Timeout) * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-	body := M{"model": m.Name, "messages": messages, "stream": true, "stream_options": M{"include_usage": true}}
+	au, _ := ctx.Value(auditKey{}).(*audit)
+	seen := map[string]bool{}
+	if au != nil {
+		seen = au.blocked
+	}
+	raw, e := json.Marshal(messages)
+	if e != nil {
+		return out, e
+	}
+	var cloned []M
+	if json.Unmarshal(raw, &cloned) != nil {
+		return out, errors.New("invalid")
+	}
+	var clean func(any) any
+	clean = func(v any) any {
+		switch val := v.(type) {
+		case string:
+			return filter(val, seen)
+		case M:
+			for k, x := range val {
+				val[k] = clean(x)
+			}
+		case []any:
+			for i, x := range val {
+				val[i] = clean(x)
+			}
+		}
+		return v
+	}
+	for _, msg := range cloned {
+		clean(msg)
+	}
+	if au != nil && au.policy.Mode == "local" {
+		tr := http.DefaultTransport.(*http.Transport).Clone()
+		tr.Proxy = nil
+		tr.DialContext = func(ctx context.Context, network, addr string) (net.Conn, error) {
+			h, p, e := net.SplitHostPort(addr)
+			if e != nil {
+				return nil, e
+			}
+			if h == "localhost" {
+				h = "127.0.0.1"
+			}
+			if !net.ParseIP(h).IsLoopback() {
+				return nil, errors.New("loopbackOnly")
+			}
+			return (&net.Dialer{Timeout: 5 * time.Second}).DialContext(ctx, "tcp", net.JoinHostPort(h, p))
+		}
+		defer tr.CloseIdleConnections()
+		client.Transport = tr
+	}
+	body := M{"model": m.Name, "messages": cloned, "stream": true, "stream_options": M{"include_usage": true}}
 	if withTools {
-		body["tools"] = schemas()
+		tools := schemas()
+		if au != nil && !au.policy.Memory {
+			for i, s := range specs {
+				if s.name == "get_environment_memory" {
+					tools = append(tools[:i], tools[i+1:]...)
+					break
+				}
+			}
+		}
+		body["tools"] = tools
 	}
 	for i := 0; i < 4; i++ {
 		b, _ := json.Marshal(body)
 		if len(b) > 48000 {
 			return out, errors.New("requestLimit")
+		}
+		if e := au.review(ctx, m, b, len(messages) > 0 && messages[len(messages)-1]["role"] == "tool"); e != nil {
+			return out, e
 		}
 		req, e := http.NewRequestWithContext(ctx, "POST", strings.TrimRight(m.URL, "/")+"/chat/completions", bytes.NewReader(b))
 		if e != nil {
@@ -184,6 +247,10 @@ func (a *App) TestModel() (string, error) {
 	}
 	defer a.end()
 	m := a.data.Model
+	if e = checkModel(a.data.Privacy, m); e != nil {
+		return "", e
+	}
+	ctx = a.auditContext(ctx, a.data.Privacy)
 	r, e := request(ctx, m, secret(modelKey(m)), []M{{"role": "system", "content": "Test only. No VM connected."}, {"role": "user", "content": "Call get_system_info once for a capability test."}}, true, func(string) {})
 	if e != nil {
 		return "", e

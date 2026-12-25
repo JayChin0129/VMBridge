@@ -1,20 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  ArrowRight,
   ArrowDownToLine,
   ArrowUpFromLine,
   Check,
   CircleAlert,
   FileDiff,
   FlaskConical,
-  FolderOpen,
-  HardDrive,
-  Monitor,
   Play,
   RefreshCw,
   Sparkles,
   Terminal,
-  Upload,
 } from "lucide-react";
 import { api } from "./state";
 
@@ -27,6 +22,10 @@ type Report = {
   Truncated: boolean;
 };
 export type Project = {
+  Root: string;
+  Binding: string;
+  Profiles: import("./Workspace").RunProfile[] | null;
+  Default: string;
   ID: string;
   Name: string;
   Remote: string;
@@ -111,114 +110,6 @@ function Outcome({ r, en }: { r: Report; en: boolean }) {
     </div>
   );
 }
-export function ProjectHome({
-  p,
-  en,
-  busy,
-  open,
-  bind,
-}: {
-  p: Project;
-  en: boolean;
-  busy: boolean;
-  open: (s: Tab) => void;
-  bind: () => void;
-}) {
-  const t = (zh: string, eng: string) => (en ? eng : zh);
-  return (
-    <section className="projectHome">
-      <div className="row">
-        <span className="projectIcon">
-          <FolderOpen />
-        </span>
-        <div className="grow">
-          <h1>{p.Name}</h1>
-          <p>
-            {p.Local
-              ? p.Kind + "  ·  " + p.Count + t(" 个跟踪文件", " tracked files")
-              : t("等待绑定 Windows 文件夹", "Waiting for a Windows folder")}
-          </p>
-        </div>
-      </div>
-      {p.Local ? (
-        <>
-          <div className="connection">
-            <div className="row">
-              <Monitor />
-              <strong>Windows</strong>
-              <code>{p.Local}</code>
-            </div>
-            <div className="row">
-              <HardDrive />
-              <strong>Linux</strong>
-              <code>{p.Remote}</code>
-            </div>
-          </div>
-          <div className="row wrap">
-            <button
-              className="primary"
-              disabled={busy}
-              onClick={() => open("check")}
-            >
-              <RefreshCw />
-              {t("同步与测试", "Sync & test")}
-            </button>
-            <button
-              className="outline"
-              disabled={busy}
-              onClick={() => open("run")}
-            >
-              <Play />
-              {t("运行虚拟机版本", "Run guest copy")}
-            </button>
-            <i />
-            <small>
-              {t("上次同步 ", "Last sync ")}
-              {new Date(p.Synced).toLocaleString()}
-            </small>
-          </div>
-          {p.Last ? (
-            <button
-              className="lastResult"
-              disabled={busy}
-              onClick={() => open("result")}
-            >
-              <Outcome r={p.Last} en={en} />
-              <div className="row">
-                <Terminal />
-                <span>{p.Last.Command}</span>
-                <i />
-                {t("查看输出", "See output")}
-                <ArrowRight />
-              </div>
-            </button>
-          ) : (
-            <p className="guide">
-              {t(
-                "先比较两端文件，再确认同步和测试命令。普通运行无需调用模型。",
-                "Review file changes before syncing. Run without calling a model.",
-              )}
-            </p>
-          )}
-        </>
-      ) : (
-        <button className="dropzone addFolder" disabled={busy} onClick={bind}>
-          <Upload />
-          {p.Remote
-            ? t(
-                "旧项目需重新绑定，原虚拟机目录保留",
-                "Rebind this legacy project. The old copy stays intact.",
-              )
-            : t(
-                "拖入项目文件夹，或点击从 Windows 选择",
-                "Drop a project folder here or browse Windows",
-              )}
-        </button>
-      )}
-    </section>
-  );
-}
-
 export function BridgePanel({
   p,
   id,

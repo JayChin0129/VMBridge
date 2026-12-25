@@ -34,8 +34,7 @@ type Profile struct {
 	Port                           int
 }
 type Task struct {
-	Limited                           bool
-	Resume                            string
+	Title, Provider, HostScope        string
 	Detached                          bool
 	Thread, Project                   string
 	ID, Goal, Summary, Date, Snapshot string
@@ -43,24 +42,30 @@ type Task struct {
 	Tokens                            int
 }
 type VM struct {
+	PastMemory map[string]Memory `json:",omitempty"`
 	Profile
 	Memory   Memory
 	History  []Task
 	Projects []Project
 }
 type Data struct {
-	Bases  map[string]map[string]string
-	Limits Limits
-	Local  VM
-	VMs    map[string]*VM
-	Last   string
-	Model  Model
+	IDE     map[string]string
+	Bases   map[string]map[string]string
+	Privacy Privacy
+	Local   VM
+	VMs     map[string]*VM
+	Last    string
+	Model   Model
 }
 type Prompt struct {
 	ID, Name, Command string
 	CanSnapshot       bool
 }
 type View struct {
+	Live, PortStatus, RunProject       string
+	RunSteps                           []string
+	Artifacts                          []Artifact
+	Outbound                           *Outbound
 	Round, Calls, Bytes                int
 	Progress                           string
 	Found                              []Found
@@ -71,6 +76,9 @@ type View struct {
 	Tokens                             int
 }
 type App struct {
+	verified *RunProfile
+	edit     *EditReview
+	services *serviceState
 	plan     *BridgePlan
 	mu       sync.Mutex
 	ctx      context.Context
@@ -88,8 +96,8 @@ func uid() string          { return rand.Text() }
 func hash(s string) string { return fmt.Sprintf("%x", sha256.Sum256([]byte(s))) }
 func now() string          { return time.Now().UTC().Format(time.RFC3339) }
 func newApp(file string) (*App, error) {
-	a := &App{file: file, data: Data{VMs: map[string]*VM{}, Model: Model{"https://api.openai.com/v1", "gpt-4.1-mini", 90}}}
-	b, e := os.ReadFile(file)
+	a := &App{file: file, data: Data{Privacy: Privacy{Mode: "offline"}, VMs: map[string]*VM{}, Model: Model{"https://api.openai.com/v1", "gpt-4.1-mini", 90}}}
+	b, e := readWorkspace(file)
 	if e == nil {
 		if json.Unmarshal(b, &a.data) != nil || a.data.VMs == nil {
 			return nil, errors.New("Invalid workspace JSON")
@@ -97,29 +105,27 @@ func newApp(file string) (*App, error) {
 	} else if !os.IsNotExist(e) {
 		return nil, e
 	}
-	if !a.data.Limits.valid() {
-		a.data.Limits = Limits{16, 24, 64000, 420}
-	}
 	if a.data.Bases == nil {
 		a.data.Bases = map[string]map[string]string{}
 	}
 	return a, nil
 }
 func (a *App) persist() error {
-	b, e := json.MarshalIndent(a.data, "", "  ")
-	if e != nil {
-		return e
-	}
-	if e = os.WriteFile(a.file+".tmp", b, 0600); e != nil {
-		return e
-	}
-	return os.Rename(a.file+".tmp", a.file)
+	return saveWorkspace(a.file, a.data)
 }
 func (a *App) State() string {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	data := a.data
 	data.Bases = nil
+	data.VMs = make(map[string]*VM, len(a.data.VMs))
+	for k, v := range a.data.VMs {
+		if v != nil {
+			copy := *v
+			copy.PastMemory = nil
+			data.VMs[k] = &copy
+		}
+	}
 	b, _ := json.Marshal(M{"data": data, "view": a.view})
 	return string(b)
 }
@@ -179,13 +185,13 @@ func storeSecret(k, s string) error {
 	c.CredentialBlob = []byte(s)
 	return c.Write()
 }
-func (a *App) SaveModel(m Model, key string, remove bool) error {
+func (a *App) SaveAI(m Model, p Privacy, key string, remove bool) error {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	if a.view.Busy {
 		return errors.New("busy")
 	}
-	if e := validate(m); e != nil {
+	if e := checkModel(p, m); e != nil {
 		return e
 	}
 	if remove {
@@ -199,8 +205,18 @@ func (a *App) SaveModel(m Model, key string, remove bool) error {
 			return e
 		}
 	}
+	a.view.Outbound = nil
+	old, oldPolicy := a.data.Model, a.data.Privacy
 	a.data.Model = m
-	return a.persist()
+	a.data.Privacy = p
+	if e := a.persist(); e != nil {
+		a.data.Model = old
+		a.data.Privacy = oldPolicy
+		return e
+	}
+	a.view.Logs = nil
+	a.view.Answer = ""
+	return nil
 }
 func main() {
 	d, e := os.UserConfigDir()

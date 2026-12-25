@@ -1,4 +1,15 @@
-import { BridgePanel, ProjectHome, type Tab } from "./Bridge";
+import { BridgePanel, type Tab } from "./Bridge";
+import {
+  WorkPanel,
+  ProjectView,
+  draftProfile,
+  type RunProfile,
+} from "./Workspace";
+import { Metrics, Approval, Results, Services } from "./Tools";
+import { RunSummary } from "./RunSummary";
+import { stepLabel } from "./runLabels";
+import { diagnose } from "./diagnosis";
+
 import React, { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -21,16 +32,12 @@ import {
   Moon,
   Languages,
   ChevronDown,
-  Cpu,
-  Boxes,
-  Rocket,
   Stethoscope,
   Monitor,
   Unplug,
   X,
   Check,
   ScrollText,
-  ChevronRight,
   SlidersHorizontal,
   LoaderCircle,
 } from "lucide-react";
@@ -48,6 +55,7 @@ import {
 const Console = React.lazy(() => import("./Terminal"));
 import "./style.css";
 import "./bridge.css";
+import "./workspace.css";
 
 function Mark() {
   return (
@@ -80,12 +88,17 @@ function App() {
     setTab(page);
     open("bridge");
   }
-  const [limits, setLimits] = useState({
-    Rounds: 16,
-    Calls: 24,
-    KB: 420,
-    Tokens: 64000,
+  const [privacy, policy] = useState<State["data"]["Privacy"]>({
+    Mode: "offline",
+    Strict: false,
+    NoHistory: false,
+    History: false,
+    Memory: false,
   });
+  const [remoteParent, setParent] = useState("");
+  const [draft, propose] = useState<RunProfile>();
+  const [focusRoot, focus] = useState("");
+  const [rename, title] = useState({ thread: "", name: "", pid: "" });
   const [s, set] = useState<State>(),
     [en, lang] = useState(localStorage.lang === "en"),
     [dark, theme] = useState(localStorage.theme === "dark"),
@@ -127,6 +140,11 @@ function App() {
     label: string;
   } | null>(null);
   const [dropped, drop] = useState("");
+  const liveLog = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (liveLog.current)
+      liveLog.current.scrollTop = liveLog.current.scrollHeight;
+  }, [s?.view.Live, drawer]);
   const first = useRef(true),
     box = useRef<HTMLTextAreaElement>(null),
     scroll = useRef<HTMLDivElement>(null);
@@ -139,6 +157,7 @@ function App() {
   }
   function close() {
     drop("");
+    propose(undefined);
     remove(null);
     setPreview(null);
     open("");
@@ -205,7 +224,9 @@ function App() {
         if (window.go?.main?.App) {
           if (first.current) {
             first.current = false;
-            void run(() => scan(true));
+            // A fresh, local-only workspace should not wait for guest discovery.
+            const initial = await sync();
+            if (initial.data.Last) void run(() => scan(true));
           } else await sync();
         }
       } finally {
@@ -247,7 +268,11 @@ function App() {
   ]);
   useEffect(() => {
     setThread("");
-    setProject("");
+    setProject(
+      (s?.data.VMs[s.view.Active] || s?.data.Local)?.Projects?.find(
+        (p) => p.Root && p.Root === focusRoot,
+      )?.ID || "",
+    );
     asked("");
     hide(true);
     edit("");
@@ -256,30 +281,11 @@ function App() {
     if (!s || !window.runtime?.OnFileDrop) return;
     window.runtime.OnFileDrop((x, y, paths) => {
       if (panel || s.view.Busy) return;
-      if (!s.view.Active) {
-        msg("offline");
-        return;
-      }
       if (paths.length !== 1) {
         msg("folderOnly");
         return;
       }
-      const el = document.elementFromPoint(x, y);
-      const pid =
-        el?.closest<HTMLElement>("[data-pid]")?.dataset.pid ?? project;
       const dir = paths[0];
-      if (pid) {
-        const bound = s.data.VMs[s.view.Active]?.Projects?.find(
-          (p) => p.ID === pid,
-        );
-        if (bound?.Local && bound.Local.toLowerCase() === dir.toLowerCase()) {
-          if (pid !== project) start(pid);
-          bridge("check");
-          return;
-        }
-        pick(pid, dir);
-        return;
-      }
       run(async () => {
         const folder = await api().FolderName(dir);
         drop(dir);
@@ -297,6 +303,7 @@ function App() {
     );
   const { data: d, view: v } = s,
     id = v.Active,
+    runOwner = v.RunProject,
     current = d.VMs[id],
     items = merge(s),
     records = (current || d.Local)?.History || [],
@@ -304,7 +311,7 @@ function App() {
     pending = v.Pending,
     busy = v.Busy,
     logs = v.Logs || [];
-  const projects = current?.Projects || [],
+  const projects = (current || d.Local)?.Projects || [],
     selected = projects.find((p) => p.ID === project);
   const keyOf = (x: Task) => x.Thread || x.ID;
   const conversation = tasks
@@ -318,13 +325,14 @@ function App() {
   }
   function start(pid = "", tid = "") {
     setProject(pid);
+    focus(projects.find((x) => x.ID === pid)?.Root || "");
     setThread(tid);
     asked("");
     hide(!tid);
     msg("");
     edit("");
     show("");
-    if (!id && tid) select("chat");
+    if (!id) select("chat");
     box.current?.focus();
   }
   function askDelete(pid: string, tid: string, label: string) {
@@ -345,9 +353,27 @@ function App() {
             title={xs[xs.length - 1].Goal}
           >
             <MessageSquare />
-            <span>{xs[xs.length - 1].Goal}</span>
+            <span>
+              {xs.find((x) => x.Title)?.Title || xs[xs.length - 1].Goal}
+            </span>
             <i />
             {xs.length > 1 && <small>{xs.length}</small>}
+          </button>
+          <button
+            disabled={busy}
+            className="trash"
+            onClick={() => {
+              title({
+                pid,
+                thread: tid,
+                name:
+                  xs.find((x) => x.Title)?.Title ||
+                  xs.at(-1)!.Goal.slice(0, 40),
+              });
+              open("rename");
+            }}
+          >
+            ✎
           </button>
           <button
             className="trash"
@@ -366,20 +392,62 @@ function App() {
         ? await api().DropProject(id, pid, dir)
         : await api().PickProject(id, pid);
       if (p) {
+        setParent("");
         setPreview({ ...p, ProjectID: pid });
         open("upload");
       }
     });
   }
-  function demo() {
+  function openFolder(dir = "", name = "") {
     run(async () => {
-      const dir: string = await api().Example(id);
-      const pid = await api().CreateProject(id, "Shipping · " + dir.slice(-5));
-      start(pid);
-      const p = await api().DropProject(id, pid, dir);
-      setPreview({ ...p, ProjectID: pid });
-      open("upload");
+      const pid = await api().OpenWorkspace(id, dir, name);
+      if (pid) {
+        close();
+        start(pid);
+        const data = await sync();
+        focus(
+          (data.data.VMs[id] || data.data.Local).Projects?.find(
+            (p) => p.ID === pid,
+          )?.Root || "",
+        );
+      }
     });
+  }
+  function ask(text: string) {
+    close();
+    select("chat");
+    edit(text);
+    box.current?.focus();
+  }
+  function startRun(rid: string, draft?: RunProfile) {
+    if (!selected) return;
+    const pid = selected.ID;
+    close();
+    show("live");
+    run(async () => {
+      const r = draft
+        ? await api().RunDraft(id, pid, draft)
+        : await api().RunSaved(id, pid, rid);
+      if (
+        draft &&
+        r?.Code === 0 &&
+        window.confirm(
+          t(
+            "运行成功。保存为默认运行方案？",
+            "Run succeeded. Save as default profile?",
+          ),
+        )
+      )
+        await api().SaveVerified(id, pid);
+      if (r?.Code !== 0) show("issues");
+    });
+  }
+  function page(n: string) {
+    if (n === "url") return run(() => api().OpenService(id, project));
+    if (n === "files" || n === "profiles") {
+      msg("");
+      open(n);
+    } else bridge(n as Tab);
   }
   const policies = [
     [
@@ -389,18 +457,10 @@ function App() {
     ],
     [
       "assist",
-      t("帮我批准", "Assist"),
+      t("智能批准", "Assist"),
       t(
         "自动执行固定只读检查，其余操作询问。",
         "Run fixed read-only checks. Ask for other actions.",
-      ),
-    ],
-    [
-      "full",
-      t("完全访问权限", "Full access"),
-      t(
-        "首次授权后，本任务可直接执行命令、读写文件和联网。",
-        "Once approved, allow commands, file and network access for this task.",
       ),
     ],
     [
@@ -411,11 +471,16 @@ function App() {
         "Allow repeated identical actions.",
       ),
     ],
-    ["chat", "Chat", t("只问答，不执行工具。", "Chat without tools.")],
+    [
+      "chat",
+      t("仅问答", "Chat"),
+      t("只问答，不执行工具。", "Chat without tools."),
+    ],
   ];
   function settings() {
     close();
     model(d.Model);
+    policy(d.Privacy);
     open("settings");
   }
   const error = err && (
@@ -430,63 +495,29 @@ function App() {
       </button>
     </div>
   );
-  function send(resume?: Task) {
-    if ((!resume && !input.trim()) || busy) return;
-    if (!id && mode !== "chat") {
-      setup(items[0]);
+  function send() {
+    if (!input.trim() || busy) return;
+    if (d.Privacy.Mode === "offline") {
+      settings();
       return;
     }
-    const q = resume?.Goal || input.trim();
+
+    const q = input.trim();
     asked(q);
     edit("");
     hide(false);
     show("");
     run(async () => {
       try {
-        if (resume) await api().Resume(id, mode, thread, project, resume.ID);
-        else await api().Chat(id, q, mode, thread, project);
+        await api().Chat(id, q, id ? mode : "chat", thread, project);
       } finally {
         const latest = await sync();
         const x = (latest.data.VMs[id] || latest.data.Local)?.History?.[0];
         if (!thread && x && x.ID !== tasks[0]?.ID) setThread(keyOf(x));
-        asked("");
+        if (!latest.data.Privacy.NoHistory) asked("");
       }
     });
   }
-  const shortcuts = [
-    [
-      Cpu,
-      t("检查系统", "System check"),
-      t(
-        "检查系统负载、内存和磁盘余量，指出异常。",
-        "Inspect load, memory and disk usage. Flag anomalies.",
-      ),
-    ],
-    [
-      Boxes,
-      t("配置环境", "Set up tools"),
-      t(
-        "请先检查已有工具，再帮我配置开发环境。我需要 ",
-        "Check installed tools first, then help me set up ",
-      ),
-    ],
-    [
-      Rocket,
-      t("部署项目", "Deploy project"),
-      t(
-        "请先给出部署方案。项目路径是 ",
-        "Plan deployment first. My project path is ",
-      ),
-    ],
-    [
-      Stethoscope,
-      t("排查故障", "Troubleshoot"),
-      t(
-        "帮我定位问题，先做只读检查。现象是 ",
-        "Start with read-only diagnosis. My issue is ",
-      ),
-    ],
-  ] as const;
   function decide(c: string) {
     run(() => api().Decide(pending!.ID, c));
   }
@@ -522,18 +553,84 @@ function App() {
         <aside>
           <div className="brand">
             <Mark />
-            VMBridge
+            VMBridge <small className="version">0.6.0</small>
           </div>
-          <button className="new" disabled={busy} onClick={() => start()}>
+          <button
+            className="new"
+            disabled={busy}
+            onClick={() => start(project)}
+          >
             <Plus />
             {t("新建对话", "New chat")}
           </button>
+          <div className="section row">
+            <Folder />
+            {t("项目", "Projects")}
+            <i />
+            <button
+              disabled={busy}
+              title={t("新建项目", "Create project")}
+              onClick={() => {
+                setName("");
+                open("project");
+              }}
+            >
+              <FolderPlus />
+            </button>
+          </div>
+          <button
+            className="dropzone"
+            disabled={busy}
+            data-pid=""
+            onClick={() => openFolder()}
+          >
+            <FolderPlus />
+            {t("打开或拖入文件夹", "Open or drop folder")}
+          </button>
+          <div className="past">
+            {projects.map((p) => (
+              <div className="folder" data-pid={p.ID} key={p.ID}>
+                <div className={"row " + (project === p.ID ? "active" : "")}>
+                  <button
+                    disabled={busy}
+                    onClick={() => start(p.ID)}
+                    title={p.Name}
+                  >
+                    <Folder />
+                    <span>{p.Name}</span>
+                  </button>
+                  <button
+                    disabled={busy}
+                    onClick={() => start(p.ID)}
+                    title={t("项目内新建对话", "New project chat")}
+                  >
+                    <Plus />
+                  </button>
+                  <button
+                    className="trash"
+                    title={t("删除项目", "Delete project")}
+                    disabled={busy}
+                    onClick={() => askDelete(p.ID, "", p.Name)}
+                  >
+                    <Trash2 />
+                  </button>
+                </div>
+                {chats(p.ID)}
+              </div>
+            ))}
+            <div className="section row">
+              <History />
+              {t("其他对话", "Other chats")}
+            </div>
+            {chats("")}
+            {!tasks.length && <p>{t("暂无对话", "No chats yet")}</p>}
+          </div>
           <div className="row section">
             {t("我的虚拟机", "Virtual machines")}
             <i />
             <button
               disabled={busy}
-              title={t("刷新并重连", "Scan and reconnect")}
+              title={t("发现虚拟机并重连", "Discover and reconnect")}
               onClick={() => run(() => scan(!id))}
             >
               <RefreshCw />
@@ -596,100 +693,10 @@ function App() {
             <ShieldCheck />
             {t("安全检查点", "Checkpoints")}
           </button>
-          <div className="section row">
-            <Folder />
-            {t("项目", "Projects")}
-            <i />
-            <button
-              disabled={busy}
-              title={t("新建项目", "Create project")}
-              onClick={() => {
-                if (!id) return setup(items[0]);
-                setName("");
-                open("project");
-              }}
-            >
-              <FolderPlus />
-            </button>
-          </div>
-          {id && (
-            <button
-              className="dropzone"
-              data-pid=""
-              disabled={busy}
-              onClick={() => {
-                setName("");
-                open("project");
-              }}
-            >
-              <FolderPlus />
-              {t("拖入文件夹新建项目", "Drop folder to create")}
-            </button>
-          )}
-          <div className="past">
-            {projects.map((p) => (
-              <div className="folder" data-pid={p.ID} key={p.ID}>
-                <div className={"row " + (project === p.ID ? "active" : "")}>
-                  <button
-                    disabled={busy}
-                    onClick={() => start(p.ID)}
-                    title={p.Name}
-                  >
-                    <Folder />
-                    <span>{p.Name}</span>
-                  </button>
-                  <button
-                    disabled={busy}
-                    onClick={() => pick(p.ID)}
-                    title={
-                      p.Local
-                        ? t("重新绑定到新目录", "Rebind to a fresh directory")
-                        : t("绑定文件夹", "Bind folder")
-                    }
-                  >
-                    <Upload />
-                  </button>
-                  <button
-                    disabled={busy}
-                    onClick={() => start(p.ID)}
-                    title={t("项目内新建对话", "New project chat")}
-                  >
-                    <Plus />
-                  </button>
-                  <button
-                    className="trash"
-                    title={t("删除项目", "Delete project")}
-                    disabled={busy}
-                    onClick={() => askDelete(p.ID, "", p.Name)}
-                  >
-                    <Trash2 />
-                  </button>
-                </div>
-                {chats(p.ID)}
-              </div>
-            ))}
-            {!id && !projects.length && (
-              <button
-                disabled={busy}
-                onClick={() => {
-                  if (!id) return setup(items[0]);
-                  setName("");
-                  open("project");
-                }}
-              >
-                <Plus />
-                {id
-                  ? t("新建项目", "Create project")
-                  : t("连接后创建项目", "Connect to create")}
-              </button>
-            )}
-            <div className="section row">
-              <History />
-              {t("其他对话", "Other chats")}
-            </div>
-            {chats("")}
-            {!tasks.length && <p>{t("暂无对话", "No chats yet")}</p>}
-          </div>
+          <button disabled={busy} onClick={settings}>
+            <Settings2 />
+            {t("隐私与设置", "Privacy & settings")}
+          </button>
           <div className="foot row">
             <button title="中文 / English" onClick={() => lang(!en)}>
               <Languages />
@@ -740,147 +747,130 @@ function App() {
               <Unplug />
             </button>
           )}
+          {id && <Metrics key={id} id={id} en={en} />}
           <i />
           <button disabled={busy} onClick={settings}>
-            <span>{d.Model.Name}</span>
+            <span>
+              {d.Privacy.Mode === "offline"
+                ? t("AI 离线", "AI offline")
+                : d.Model.Name}
+            </span>
             <Settings2 />
           </button>
         </header>
         {selected && (
-          <div className="row projectbar">
+          <div className="row projectbar wrap">
             <Folder />
             <strong>{selected.Name}</strong>
+            <small>
+              {selected.Profiles?.find((x) => x.ID === selected.Default)?.Name}
+            </small>
             <i />
-            <button disabled={busy} onClick={() => pick(project)}>
-              <Upload />
-              {selected.Local
-                ? t("重新绑定", "Rebind")
-                : t("绑定文件夹", "Bind folder")}
+            <button
+              disabled={busy || !selected.Root}
+              onClick={() => page("files")}
+            >
+              {t("文件", "Files")}
             </button>
-            {selected.Local && (
-              <>
-                {selected.Last && (
-                  <button disabled={busy} onClick={() => bridge("result")}>
-                    {t("上次结果", "Last result")}
-                  </button>
-                )}
-                <button
-                  disabled={busy}
-                  className="outline"
-                  onClick={() => bridge("run")}
-                >
-                  {t("运行", "Run")}
-                </button>
-                <button
-                  disabled={busy}
-                  className="primary"
-                  onClick={() => bridge("check")}
-                >
-                  <RefreshCw />
-                  {t("同步与测试", "Sync & test")}
-                </button>
-              </>
+            <button
+              disabled={busy || !selected.Root}
+              onClick={() => page("profiles")}
+            >
+              {t("运行方案", "Profiles")}
+            </button>
+            {id && (
+              <button
+                disabled={busy}
+                onClick={() =>
+                  selected.Remote && selected.Root
+                    ? bridge("check")
+                    : pick(project)
+                }
+              >
+                <RefreshCw />
+                {t("同步", "Sync")}
+              </button>
             )}
+            <button
+              className="primary"
+              disabled={busy}
+              onClick={() =>
+                !id
+                  ? setup(items[0])
+                  : !selected.Remote || !selected.Root
+                    ? pick(project)
+                    : selected.Default
+                      ? startRun(selected.Default)
+                      : page("profiles")
+              }
+            >
+              ▷ {t("运行", "Run")}
+            </button>
+          </div>
+        )}
+        {busy && v.Progress && (
+          <div className="progressLine">
+            <LoaderCircle className="spin" />
+            {stepLabel(v.Progress, en)}
           </div>
         )}
         {!panel && error}
         <div className="canvas" ref={scroll}>
           {empty && selected ? (
-            <ProjectHome
+            <ProjectView
               p={selected}
+              id={id}
               en={en}
               busy={busy}
-              open={bridge}
+              open={page}
+              ask={ask}
+              connect={() => setup(items[0])}
               bind={() => pick(project)}
             />
           ) : empty ? (
-            <section className="welcome">
-              <div className="hero">
-                <Mark />
+            <section className="welcome start">
+              <div className="row">
+                <FolderPlus />
+                <strong>{t("打开本地项目", "Open a local project")}</strong>
               </div>
-              <h1>
-                {id
-                  ? t("今天想在虚拟机上做什么？", "What shall we work on?")
-                  : t("从一台虚拟机开始", "Start with your VM")}
-              </h1>
               <p>
-                {id
-                  ? t("已连接至 ", "Connected to ") +
-                    current.Name +
-                    " · " +
-                    (current.Memory?.os || "Linux")
-                  : "Your VM. Your AI. Zero friction."}
+                {t(
+                  "选择或拖入 Windows 文件夹。可以稍后连接虚拟机。",
+                  "Choose or drop a Windows folder. Connect a VM when ready.",
+                )}
               </p>
-              {!id && (
-                <div className="discover">
-                  <div className="row">
-                    <Monitor />
-                    <div className="grow">
-                      <strong>
-                        {busy
-                          ? t("正在检查连接…", "Checking connection…")
-                          : items[0]?.Name || "VMware Workstation"}
-                      </strong>
-                      <p>
-                        {tr(diagnostic || v.Found?.[0]?.Issue || "") ||
-                          [
-                            items[0]?.Host,
-                            v.Found?.[0]?.Reachable ? "SSH :22 ✓" : "",
-                          ]
-                            .filter(Boolean)
-                            .join(" · ")}
-                      </p>
-                    </div>
-                    <button
-                      disabled={busy}
-                      className="primary"
-                      onClick={() => setup(items[0])}
-                    >
-                      {t("配置连接", "Connect")}
-                      <ChevronRight />
-                    </button>
-                  </div>
-                </div>
-              )}
-              {id && (
-                <div className="demo row">
-                  <div className="projectIcon">
-                    <Boxes />
-                  </div>
-                  <div className="grow">
-                    <strong>
-                      {t(
-                        "用一个失败的测试试试 VMBridge",
-                        "Start with a failing test",
-                      )}
-                    </strong>
-                    <p>
-                      {t(
-                        "创建本地 Python 运费示例，预览后上传。只需 Python 3。",
-                        "Create a local shipping example and review before upload. Python 3 only.",
-                      )}
-                    </p>
-                  </div>
-                  <button disabled={busy} className="primary" onClick={demo}>
-                    {t("创建示例", "Try example")}
-                    <ArrowUp />
-                  </button>
-                </div>
-              )}
-              <div className="shortcuts">
-                {shortcuts.map(([Icon, title, q]) => (
+              <div className="row wrap">
+                <button
+                  className="primary"
+                  disabled={busy}
+                  onClick={() => openFolder()}
+                >
+                  <Folder />
+                  {t("选择文件夹", "Choose folder")}
+                </button>
+                {!id && (
                   <button
-                    key={title}
-                    onClick={() => {
-                      edit(q);
-                      box.current?.focus();
-                    }}
+                    className="outline"
+                    onClick={() => setup(items[0])}
+                    disabled={busy}
                   >
-                    <Icon />
-                    {title}
+                    <Monitor />
+                    {t("连接虚拟机", "Connect VM")}
                   </button>
-                ))}
+                )}
+                <button
+                  disabled={busy}
+                  onClick={() => {
+                    select("chat");
+                    d.Privacy.Mode === "offline"
+                      ? settings()
+                      : box.current?.focus();
+                  }}
+                >
+                  {t("开始对话", "Chat")}
+                </button>
               </div>
+              {!id && <p>{tr(diagnostic || v.Found?.[0]?.Issue || "")}</p>}
             </section>
           ) : (
             <section className="chat">
@@ -908,21 +898,17 @@ function App() {
                   {x.Tokens > 0 && (
                     <small>{x.Tokens.toLocaleString()} tokens</small>
                   )}
-                  {(x.Limited || x.Summary === "budget") &&
-                    conversation.at(-1) === x &&
-                    !busy && (
-                      <div className="row">
-                        <button className="primary" onClick={() => send(x)}>
-                          {t("继续执行", "Continue")}
-                        </button>
-                        <small>
-                          {t(
-                            "带上原目标与近期结果，重新计算预算和授权。",
-                            "Reuse goal and recent results with fresh limits and approvals.",
-                          )}
-                        </small>
-                      </div>
-                    )}
+                  {selected && draftProfile(x.Summary) && (
+                    <button
+                      disabled={busy}
+                      onClick={() => {
+                        propose(draftProfile(x.Summary));
+                        open("profiles");
+                      }}
+                    >
+                      {t("审查 AI 方案", "Review AI draft")}
+                    </button>
+                  )}
                 </div>
               ))}
               {goal && (
@@ -933,9 +919,8 @@ function App() {
                     VMBridge {busy && <LoaderCircle className="spin" />}
                     <i />
                     <small>
-                      {t("轮次", "Rounds")} {v.Round}/{d.Limits.Rounds} ·{" "}
-                      {t("工具", "Tools")} {v.Calls}/{d.Limits.Calls} ·{" "}
-                      {Math.ceil(v.Bytes / 1000)}/{d.Limits.KB} KB
+                      {t("轮次", "Rounds")} {v.Round} · {t("工具", "Tools")}{" "}
+                      {v.Calls} · {v.Bytes} B
                     </small>
                   </div>
                   {logs.map((line, j) => (
@@ -947,83 +932,19 @@ function App() {
                   <div className="answer">{v.Answer}</div>
                 </>
               )}
-              {pending && (
-                <div className="approval">
-                  <strong>
-                    {t("需要授权", "Approval needed")} · {current?.User}@
-                    {current?.Host}
-                  </strong>
-                  <p>
-                    {pending.Name} ·{" "}
-                    {t(
-                      "输出将发送给当前模型",
-                      "Output goes to the selected provider",
-                    )}
-                  </p>
-                  <pre>{pending.Command}</pre>
-                  {mode === "full" && (
-                    <p>
-                      {t(
-                        "完全访问会允许本次任务后续命令、文件读写和联网操作，无需再次确认，可能删除数据或泄露文件。仅在信任此任务时授权。",
-                        "Full access allows further commands, file changes and network access without review. Data could be lost or disclosed.",
-                      )}
-                    </p>
-                  )}
-                  {pending.CanSnapshot && (
-                    <p>
-                      {t(
-                        "实验性快照会占用磁盘空间，不是完整备份。请确认空间充足。",
-                        "Experimental snapshots use disk space and are not backups. Verify free space.",
-                      )}
-                    </p>
-                  )}
-                  <div className="row wrap">
-                    <button onClick={() => decide("deny")}>
-                      {t("拒绝", "Deny")}
-                    </button>
-                    {mode === "full" && (
-                      <button className="danger" onClick={() => decide("full")}>
-                        {t("授权本任务完全访问", "Grant for this task")}
-                      </button>
-                    )}
-                    {mode === "agent" && (
-                      <button onClick={() => decide("grant")}>
-                        {t(
-                          "本任务允许相同操作",
-                          "Allow identical action this task",
-                        )}
-                      </button>
-                    )}
-                    {pending.CanSnapshot && (
-                      <button
-                        className="outline"
-                        onClick={() => decide("snapshot")}
-                      >
-                        <ShieldCheck />
-                        {t("先快照再执行", "Snapshot & run")}
-                      </button>
-                    )}
-                    <button className="primary" onClick={() => decide("once")}>
-                      {t("允许一次", "Allow once")}
-                    </button>
-                  </div>
-                </div>
+              {goal && !busy && selected && draftProfile(v.Answer) && (
+                <button
+                  onClick={() => {
+                    propose(draftProfile(v.Answer));
+                    open("profiles");
+                  }}
+                >
+                  {t("审查 AI 方案", "Review AI draft")}
+                </button>
               )}
             </section>
           )}
         </div>
-        {goal && (
-          <div className="meter">
-            {v.Tokens
-              ? t("已用 ", "Used ") +
-                v.Tokens.toLocaleString() +
-                " tokens · " +
-                t("剩余 ", "Left ") +
-                Math.max(0, d.Limits.Tokens - v.Tokens).toLocaleString()
-              : t("等待模型报告 Token 用量", "Awaiting token usage")}{" "}
-            / {d.Limits.Tokens.toLocaleString()}
-          </div>
-        )}
         <div className="composer">
           <textarea
             ref={box}
@@ -1047,7 +968,6 @@ function App() {
           <div className="row">
             <button
               disabled={busy}
-              className={mode === "full" ? "risk" : ""}
               onClick={() => {
                 msg("");
                 open("permissions");
@@ -1057,16 +977,15 @@ function App() {
               {policies.find((p) => p[0] === mode)?.[1]}
               <ChevronDown />
             </button>
-            <button
-              disabled={busy}
-              onClick={() => {
-                msg("");
-                setLimits(d.Limits);
-                open("limits");
-              }}
-            >
-              <SlidersHorizontal />
-              {t("预算", "Budget")} · {d.Limits.Tokens.toLocaleString()}
+            <button onClick={() => open("outbound")}>
+              <ShieldCheck />
+              {selected
+                ? t("当前项目", "Project")
+                : t("受限上下文", "Limited context")}{" "}
+              ·{" "}
+              {d.Privacy.Mode === "offline"
+                ? t("AI 离线", "AI offline")
+                : d.Model.Name}
             </button>
             <i />
             {busy ? (
@@ -1087,19 +1006,23 @@ function App() {
           </div>
         </div>
         <div className="privacy">
-          {mode === "chat"
-            ? t("问题与近期对话", "Prompt and recent turns")
-            : t(
-                "问题、近期对话、相关档案与工具结果",
-                "Prompt, recent turns, facts and tool output",
-              )}{" "}
-          {selected ? t("及项目名与路径 ", " + project name and path ") : ""}→{" "}
-          {d.Model.URL}
+          {d.Privacy.Mode === "offline"
+            ? t("离线模式 · 不向模型发送数据", "Offline · No model requests")
+            : d.Privacy.Mode +
+              " · " +
+              d.Model.URL +
+              " · " +
+              (d.Privacy.Strict
+                ? t("逐次确认", "Confirm each")
+                : t("受限上下文", "Limited context"))}
         </div>
         <footer className="row">
           {[
             ["term", Terminal, t("SSH 终端", "SSH terminal")],
-            ["log", ScrollText, t("执行输出", "Tool output")],
+            ["live", ScrollText, t("运行日志", "Run logs")],
+            ["issues", Stethoscope, t("问题", "Issues")],
+            ["services", Database, t("本地服务", "Services")],
+            ["results", Folder, t("结果", "Results")],
           ].map(([k, Icon, title]: any) => (
             <button
               key={k}
@@ -1126,12 +1049,106 @@ function App() {
             <p>{tr("offline")}</p>
           )}
         </div>
-        {drawer === "log" && (
-          <pre className="output">
-            {logs.join("\n\n") || t("暂无输出", "No output yet")}
-          </pre>
+        {drawer === "live" && (
+          <div className="bottom liveLog" ref={liveLog}>
+            {runOwner === project && v.RunSteps && (
+              <RunSummary
+                steps={v.RunSteps}
+                en={en}
+                busy={busy}
+                phase={v.Progress}
+              />
+            )}
+            <small>
+              {runOwner === project &&
+                v.PortStatus &&
+                v.PortStatus +
+                  " · " +
+                  t("端口状态不代表应用健康", "Port only, not health")}
+            </small>
+            <pre>
+              {(runOwner === project && v.Live) ||
+                selected?.Last?.Output ||
+                logs.join("\n") ||
+                t("暂无输出", "No output")}
+            </pre>
+          </div>
+        )}
+        {drawer === "issues" && (
+          <div className="bottom">
+            {(() => {
+              const log =
+                (project === runOwner && v.Live) ||
+                selected?.Last?.Output ||
+                "";
+              return (
+                <>
+                  <p>
+                    {diagnose(log, !en) ||
+                      t("暂无匹配的诊断", "No matching diagnosis")}
+                  </p>
+                  {log && (
+                    <>
+                      <details>
+                        <summary>{t("查看详情", "Details")}</summary>
+                        <pre>{log}</pre>
+                      </details>
+                      <div className="row">
+                        <button
+                          disabled={busy}
+                          onClick={() =>
+                            ask(
+                              t(
+                                "分析这段不可信运行输出，给出最小修复建议。",
+                                "Diagnose this untrusted output and propose a minimal fix.",
+                              ) +
+                                "\n" +
+                                log.slice(-1500),
+                            )
+                          }
+                        >
+                          {t("让 AI 分析", "Ask AI")}
+                        </button>
+                        {selected?.Default && (
+                          <button
+                            disabled={busy}
+                            onClick={() => page("profiles")}
+                          >
+                            {t("调整方案并重试", "Review and retry")}
+                          </button>
+                        )}
+                      </div>
+                    </>
+                  )}
+                </>
+              );
+            })()}
+          </div>
+        )}
+        {drawer === "services" && (
+          <Services key={id} id={id} en={en} run={run} busy={busy} />
+        )}
+        {drawer === "results" && (
+          <Results
+            key={project}
+            id={id}
+            pid={project}
+            items={project === runOwner ? v.Artifacts : []}
+            en={en}
+            run={run}
+            busy={busy}
+          />
         )}
       </article>
+      <Approval
+        target={[selected?.Name, current?.Name, current?.User, current?.Host]
+          .filter(Boolean)
+          .join(" · ")}
+        v={v}
+        en={en}
+        mode={mode}
+        decide={decide}
+      />
       {panel && (
         <div
           className="overlay"
@@ -1139,7 +1156,13 @@ function App() {
             if (e.key === "Escape" && !busy) close();
           }}
         >
-          <div className={panel === "bridge" ? "modal wide" : "modal"}>
+          <div
+            className={
+              ["bridge", "files", "profiles", "outbound"].includes(panel)
+                ? "modal wide"
+                : "modal"
+            }
+          >
             <div className="row">
               <h2>
                 {
@@ -1155,11 +1178,14 @@ function App() {
                       "如何批准虚拟机操作？",
                       "How should actions be approved?",
                     ),
-                    limits: t("每次任务预算", "Per-task limits"),
+                    files: t("本地文件", "Local files"),
+                    profiles: t("运行方案", "Run profiles"),
+                    outbound: t("模型外发详情", "Model requests"),
+                    rename: t("重命名对话", "Rename chat"),
                     project: t("新建项目", "Create project"),
                     upload: t("确认上传", "Review upload"),
                     vm: t("连接虚拟机", "Connect VM"),
-                    settings: t("模型设置", "Model settings"),
+                    settings: t("模型与隐私", "AI & privacy"),
                     memory: t("环境记忆", "VM memory"),
                     snap: t(
                       "安全检查点 · 实验性",
@@ -1170,10 +1196,73 @@ function App() {
                 }
               </h2>
               <i />
-              <button disabled={busy} onClick={close}>
-                <X />
+              <button onClick={() => (busy ? api().Stop() : close())}>
+                {busy ? <Square /> : <X />}
               </button>
             </div>
+            {panel === "rename" && (
+              <>
+                {field(t("名称", "Name"), rename.name, (n) =>
+                  title({ ...rename, name: n }),
+                )}
+                <button
+                  onClick={() =>
+                    run(async () => {
+                      await api().RenameThread(
+                        id,
+                        rename.pid,
+                        rename.thread,
+                        rename.name,
+                      );
+                      close();
+                    })
+                  }
+                >
+                  {t("保存", "Save")}
+                </button>
+              </>
+            )}
+            {panel === "outbound" && (
+              <>
+                <p>
+                  {d.Privacy.Mode} · {d.Model.URL}
+                </p>
+                <p>
+                  {t(
+                    "不自动发送 Windows 文件。可能包含输入、项目名、远程目录、已启用的记忆和历史、工具参数及截断结果。以下为最近构造的请求体，不含认证头。自动过滤可能漏检。",
+                    "No automatic Windows file sharing. Request may include prompt, project name, guest path, enabled history and facts, tool arguments and excerpts. Last prepared body below excludes auth headers. Filtering can miss secrets.",
+                  )}
+                </p>
+                {v.Outbound ? (
+                  <>
+                    <small>
+                      {v.Outbound.Bytes} B ·{" "}
+                      {v.Outbound.Blocked?.join(", ") ||
+                        t("未匹配过滤规则", "No filter match")}
+                    </small>
+                    <pre>
+                      {JSON.stringify(JSON.parse(v.Outbound.Payload), null, 2)}
+                    </pre>
+                  </>
+                ) : (
+                  <p>{t("暂无请求", "No request")}</p>
+                )}
+              </>
+            )}
+            {selected && (panel === "files" || panel === "profiles") && (
+              <WorkPanel
+                key={project}
+                id={id}
+                p={selected}
+                en={en}
+                run={run}
+                profiles={panel === "profiles"}
+                ask={ask}
+                startRun={startRun}
+                busy={busy}
+                proposal={draft}
+              />
+            )}
             {panel === "bridge" && selected && (
               <BridgePanel
                 p={selected}
@@ -1182,11 +1271,11 @@ function App() {
                 initial={tab}
                 en={en}
                 busy={busy}
-                progress={v.Progress}
+                progress={stepLabel(v.Progress, en)}
                 run={run}
                 ask={(text) => {
                   close();
-                  if (mode === "chat" || mode === "full") select("assist");
+                  select("assist");
                   edit(text);
                   box.current?.focus();
                 }}
@@ -1202,8 +1291,8 @@ function App() {
                         "Permanently delete this conversation and its task history.",
                       )
                     : t(
-                        "将永久删除此项目及其全部对话和任务记录。",
-                        "Permanently delete this project and all its conversations and tasks.",
+                        "将移除此工作区在各虚拟机的关联记录、运行方案和对话。",
+                        "Remove this workspace, profiles and conversations across linked guests.",
                       )}
                 </p>
                 <p>
@@ -1244,20 +1333,15 @@ function App() {
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
-                  run(async () => {
-                    const pid = await api().CreateProject(id, name);
-                    close();
-                    start(pid);
-                    if (dropped) pick(pid, dropped);
-                  });
+                  openFolder(dropped, name);
                 }}
               >
                 {dropped && <p>{dropped}</p>}
                 {field(t("项目名称", "Project name"), name, setName)}
                 <p>
                   {t(
-                    "项目归属当前虚拟机，可包含多个对话。创建后可以上传 Windows 文件夹。",
-                    "Projects belong to this VM and can contain multiple chats. Upload a Windows folder after creation.",
+                    "选择本地文件夹。连接和上传将在稍后单独确认。",
+                    "Choose a Windows folder. Connection and upload are separate.",
                   )}
                 </p>
                 <button disabled={!name.trim() || busy} className="primary">
@@ -1276,7 +1360,9 @@ function App() {
                   <code>{preview.Test || preview.Run}</code>
                 </div>
                 <strong>
-                  → {current?.User}@{current?.Host} · ~/{preview.Remote}
+                  → {current?.User}@{current?.Host} · ~/
+                  {remoteParent && remoteParent + "/"}
+                  {preview.Remote}
                 </strong>
                 <p>
                   {preview.Files.length} {t("个文件", "files")} ·{" "}
@@ -1289,15 +1375,43 @@ function App() {
                     "Binding creates a fresh directory. Sync & test updates it incrementally. Root ignore rules apply. Check for secrets. Interruptions may leave partial files.",
                   )}
                 </p>
+                {field(
+                  t(
+                    "远程父目录（主目录下已有的相对路径，可留空）",
+                    "Existing parent relative to guest home (optional)",
+                  ),
+                  remoteParent,
+                  setParent,
+                )}
                 <pre>{preview.Files.join("\n")}</pre>
-                <p>{v.Progress}</p>
+                <p>{stepLabel(v.Progress, en)}</p>
+                <button
+                  disabled={busy || !preview.Token}
+                  className="outline"
+                  onClick={() =>
+                    run(async () => {
+                      await api().BindFolder(
+                        preview.Token,
+                        remoteParent,
+                        false,
+                      );
+                      close();
+                      start(preview.ProjectID);
+                    })
+                  }
+                >
+                  {t(
+                    "仅创建远程目录，不上传源码",
+                    "Create directory only, no source upload",
+                  )}
+                </button>
                 <button
                   className="primary"
                   disabled={busy || !id || !preview.Token}
                   onClick={() =>
                     run(async () => {
                       setPreview({ ...preview, Token: "" });
-                      await api().Upload(preview.Token);
+                      await api().BindFolder(preview.Token, remoteParent, true);
                       close();
                       start(preview.ProjectID);
                       msg("uploaded");
@@ -1401,7 +1515,7 @@ function App() {
                 {policies.map(([key, title, desc]) => (
                   <button
                     key={key}
-                    className={"policy " + (key === "full" ? "risk" : "")}
+                    className="policy"
                     onClick={() => {
                       select(key);
                       close();
@@ -1423,129 +1537,177 @@ function App() {
                 </p>
               </>
             )}
-            {panel === "limits" && (
-              <>
-                {(["Rounds", "Calls", "Tokens", "KB"] as const).map((k, i) => (
-                  <React.Fragment key={k}>
-                    {field(
-                      [
-                        t("模型轮数 2–60", "Rounds 2–60"),
-                        t("工具调用 1–100", "Tool calls 1–100"),
-                        "Tokens 1,000–500,000",
-                        t("累计消息 KB 64–4000", "Cumulative KB 64–4000"),
-                      ][i],
-                      String(limits[k]),
-                      (x) => setLimits({ ...limits, [k]: +x }),
-                      "number",
-                    )}
-                  </React.Fragment>
-                ))}
-                <p>
-                  {t(
-                    "Token 按模型返回值累计，可能超出预算或未报告，不是计费硬上限。单次请求最多 48 KB。",
-                    "Usage depends on model reporting and may overshoot. Not a billing cap. Request limit 48 KB.",
-                  )}
-                </p>
-                <div className="row">
-                  <button
-                    onClick={() =>
-                      setLimits({
-                        Rounds: 16,
-                        Calls: 24,
-                        Tokens: 64000,
-                        KB: 420,
-                      })
-                    }
-                  >
-                    {t("恢复默认", "Defaults")}
-                  </button>
-                  <i />
-                  <button
-                    className="primary"
-                    onClick={() =>
-                      run(async () => {
-                        await api().SaveLimits(limits);
-                        close();
-                      })
-                    }
-                  >
-                    {t("保存", "Save")}
-                  </button>
-                </div>
-              </>
-            )}
             {panel === "settings" && (
               <>
                 <div className="row wrap">
-                  {Object.entries(presets).map(([label, [URL, Name]]) => (
+                  {[
+                    ["offline", t("离线", "Offline")],
+                    ["local", t("本地 AI", "Local AI")],
+                    ["cloud", t("云端 AI", "Cloud AI")],
+                  ].map(([k, n]) => (
                     <button
-                      className="outline"
-                      key={label}
+                      key={k}
+                      className={privacy.Mode === k ? "active" : "outline"}
                       onClick={() => {
+                        policy({ ...privacy, Mode: k });
                         setKey("");
-                        model({ ...m, URL, Name });
+                        if (
+                          k === "local" &&
+                          !/^https?:\/\/(localhost|127\.0\.0\.1)/.test(m.URL)
+                        )
+                          model({
+                            ...m,
+                            URL: presets.Ollama[0],
+                            Name: presets.Ollama[1],
+                          });
                       }}
                     >
-                      {label}
+                      {n}
                     </button>
                   ))}
                 </div>
-                {field("API Base URL", m.URL, (x) => {
-                  model({ ...m, URL: x });
-                  setKey("");
-                })}
-                {field("Model", m.Name, (x) => model({ ...m, Name: x }))}
-                {field(
-                  "API Key",
-                  key,
-                  setKey,
-                  "password",
-                  t("留空复用该地址的密钥", "Blank reuses key for this URL"),
-                )}
-                {field(
-                  t("超时秒数（5–600）", "Timeout in seconds (5–600)"),
-                  String(m.Timeout),
-                  (x) => model({ ...m, Timeout: +x }),
-                  "number",
-                )}
                 <p>
                   {t(
-                    "可自定义兼容地址。测试仅发送模拟问题，不执行工具。密钥存入 Windows 凭据管理器。",
-                    "Customize any compatible endpoint. Test sends a sample prompt without execution. Keys use Windows Credential Manager.",
+                    "离线只关闭模型请求。依赖安装、构建和脚本仍可能联网。",
+                    "Offline disables AI requests. Builds, scripts and package managers can still use the network.",
                   )}
                 </p>
+                <div className="checks">
+                  {(["Strict", "History", "Memory", "NoHistory"] as const).map(
+                    (k, i) => (
+                      <label key={k}>
+                        <input
+                          type="checkbox"
+                          checked={privacy[k]}
+                          onChange={(e) =>
+                            policy({ ...privacy, [k]: e.target.checked })
+                          }
+                        />
+                        {
+                          [
+                            t("逐次外发确认", "Review every request"),
+                            t("复用同模型对话", "Reuse same-model history"),
+                            t("使用环境记忆", "Use VM memory"),
+                            t("不保存新历史", "No new history"),
+                          ][i]
+                        }
+                      </label>
+                    ),
+                  )}
+                </div>
                 <div className="row wrap">
-                  <button
-                    disabled={busy}
-                    onClick={() =>
-                      run(async () => {
-                        await api().SaveModel(m, "", true);
-                        setKey("");
-                        msg(t("已保存并移除密钥", "Saved and cleared key"));
-                      })
-                    }
-                  >
-                    {t("保存并清除密钥", "Save & clear key")}
-                  </button>
+                  {[false, true].map((all) => (
+                    <button
+                      key={String(all)}
+                      disabled={busy || (!all && !project)}
+                      onClick={() => {
+                        if (
+                          window.confirm(
+                            t(
+                              "永久清除此范围的对话和运行记录？",
+                              "Clear chat and run history in this scope?",
+                            ),
+                          )
+                        )
+                          run(async () => {
+                            await api().ClearHistory(id, project, all);
+                            start(project);
+                            close();
+                          });
+                      }}
+                    >
+                      {all
+                        ? t("清除全部历史", "Clear all history")
+                        : t("清除本项目历史", "Clear project history")}
+                    </button>
+                  ))}
+                </div>
+                {privacy.Mode !== "offline" && (
+                  <>
+                    <div className="row wrap">
+                      {Object.entries(presets).map(([label, [URL, Name]]) => (
+                        <button
+                          className="outline"
+                          key={label}
+                          onClick={() => {
+                            setKey("");
+                            model({ ...m, URL, Name });
+                            policy({
+                              ...privacy,
+                              Mode: URL.startsWith("http:") ? "local" : "cloud",
+                            });
+                          }}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                    {field("API Base URL", m.URL, (x) => {
+                      model({ ...m, URL: x });
+                      setKey("");
+                    })}
+                    {field("Model", m.Name, (x) => model({ ...m, Name: x }))}
+                    {field(
+                      "API Key",
+                      key,
+                      setKey,
+                      "password",
+                      t(
+                        "留空复用该地址的密钥",
+                        "Blank reuses key for this URL",
+                      ),
+                    )}
+                    {field(
+                      t("超时秒数（5–600）", "Timeout in seconds (5–600)"),
+                      String(m.Timeout),
+                      (x) => model({ ...m, Timeout: +x }),
+                      "number",
+                    )}
+                    <p>
+                      {t(
+                        "可自定义兼容地址。测试仅发送模拟问题，不执行工具。密钥存入 Windows 凭据管理器。",
+                        "Customize any compatible endpoint. Test sends a sample prompt without execution. Keys use Windows Credential Manager.",
+                      )}
+                    </p>
+                    <div className="row wrap">
+                      <button
+                        disabled={busy}
+                        onClick={() =>
+                          run(async () => {
+                            await api().SaveAI(m, privacy, "", true);
+                            setKey("");
+                            msg(t("已保存并移除密钥", "Saved and cleared key"));
+                          })
+                        }
+                      >
+                        {t("保存并清除密钥", "Save & clear key")}
+                      </button>
+                      <i />
+                      <button
+                        disabled={busy}
+                        onClick={() =>
+                          run(async () => {
+                            await api().SaveAI(m, privacy, key, false);
+                            setKey("");
+                            msg(await api().TestModel());
+                          })
+                        }
+                      >
+                        {t("保存并测试", "Save & test")}
+                      </button>
+                    </div>
+                  </>
+                )}
+                <div className="row">
                   <i />
                   <button
-                    disabled={busy}
-                    onClick={() =>
-                      run(async () => {
-                        await api().SaveModel(m, key, false);
-                        setKey("");
-                        msg(await api().TestModel());
-                      })
-                    }
-                  >
-                    {t("保存并测试", "Save & test")}
-                  </button>
-                  <button
-                    disabled={busy}
                     className="primary"
+                    disabled={busy}
                     onClick={() =>
                       run(async () => {
-                        await api().SaveModel(m, key, false);
+                        if (privacy.Mode !== "offline")
+                          await api().SaveAI(m, privacy, key, false);
+                        else await api().SavePrivacy(privacy);
                         close();
                       })
                     }

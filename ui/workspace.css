@@ -1,0 +1,407 @@
+/* Compact desktop workbench */
+aside {
+  width: 244px;
+}
+aside .brand {
+  height: 58px;
+  flex-shrink: 0;
+}
+aside .section {
+  margin-top: 15px;
+}
+aside .past {
+  min-height: 106px;
+}
+aside .machines {
+  max-height: 18vh;
+}
+aside .foot {
+  margin-top: 8px;
+}
+.new {
+  box-shadow: none;
+}
+.start {
+  width: min(100%, 540px);
+  text-align: left;
+}
+.start > div:first-child {
+  font-size: 22px;
+  letter-spacing: -0.45px;
+  gap: 12px;
+}
+.start > div:first-child svg.lucide {
+  width: 26px;
+  height: 26px;
+  color: var(--accent);
+}
+.start > p {
+  margin: 14px 0 26px;
+}
+.start > .row + p:last-child {
+  margin: 24px 0 0;
+  font-size: 12px;
+}
+.projectbar {
+  padding: 9px 18px;
+  min-height: 51px;
+  border-bottom: 1px solid var(--line);
+}
+.projectbar strong,
+.projectbar small {
+  max-width: 25%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.projectbar button {
+  padding: 7px 10px;
+}
+.projectHome {
+  margin: clamp(12px, 7vh, 86px) auto auto;
+}
+.projectHome h1 {
+  font-size: 21px;
+}
+.projectHome .connection {
+  background: transparent;
+  padding: 14px 0;
+  border: none;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  gap: 5px;
+  margin: 20px 0 10px;
+}
+.projectHome code {
+  min-width: 0;
+}
+.projectHome small {
+  display: block;
+  margin-top: 5px;
+  color: var(--muted);
+}
+.metrics {
+  position: relative;
+}
+.metrics button {
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.metricPopover {
+  position: absolute;
+  top: 38px;
+  width: 224px;
+  padding: 15px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  z-index: 3;
+}
+.metricPopover p {
+  margin: 8px 0 0;
+  font-size: 13px;
+}
+.overlay.top {
+  z-index: 20;
+}
+.modal.wide {
+  width: min(92vw, 850px);
+}
+.modal {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 8px 34px #0001;
+}
+.modal pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 44vh;
+}
+.modal summary {
+  color: var(--accent);
+  font-size: 13px;
+  cursor: pointer;
+  margin: 14px 0;
+}
+.modal select,
+.bottom select {
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+.files {
+  display: grid;
+  grid-template-columns: minmax(200px, 30%) minmax(0, 1fr);
+  gap: 18px;
+  min-height: 45vh;
+}
+.items {
+  max-height: 47vh;
+  overflow: auto;
+}
+.items button {
+  width: 100%;
+  text-align: left;
+  padding: 6px;
+  font-size: 12px;
+}
+.source {
+  height: 32vh;
+  tab-size: 4;
+}
+.profileGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 16px;
+}
+.profileGrid label {
+  margin: 4px 0;
+}
+.profileGrid select {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+}
+.checks {
+  display: flex;
+  gap: 4px 16px;
+  flex-wrap: wrap;
+  margin: 14px 0;
+}
+.checks label {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin: 3px 0;
+  color: var(--ink);
+}
+.checks input {
+  width: auto;
+  accent-color: var(--accent);
+}
+.bottom {
+  padding: 12px 22px;
+  background: var(--panel);
+  overflow: auto;
+  min-height: 104px;
+  max-height: 32vh;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+.bottom pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: none;
+  margin: 4px 0;
+  user-select: text;
+}
+.bottom code,
+.bridgepath {
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.bottom img {
+  max-width: 100%;
+  max-height: 280px;
+}
+.bottom input {
+  width: 90px;
+  padding: 7px;
+}
+.bottom .row {
+  margin: 4px 0;
+}
+.progressLine {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--accent);
+  padding: 6px 20px;
+  font-size: 12px;
+}
+.progressLine svg {
+  height: 14px;
+}
+.composer {
+  border-radius: 13px;
+  box-shadow: none;
+}
+footer.row {
+  overflow-x: auto;
+  gap: 2px;
+}
+footer button {
+  flex-shrink: 0;
+}
+@media (max-width: 1040px) {
+  aside {
+    width: 212px;
+  }
+  .metrics button {
+    max-width: 110px;
+    white-space: normal;
+    padding: 0 4px;
+    line-height: 1.6;
+  }
+  header button {
+    max-width: 130px;
+  }
+  header small {
+    max-width: 90px;
+    overflow: hidden;
+  }
+  footer button {
+    padding: 6px;
+    font-size: 12px;
+  }
+  .projectbar small {
+    display: none;
+  }
+  .projectHome {
+    margin: 0 auto;
+  }
+  .projectbar strong {
+    max-width: 22%;
+  }
+}
+@media (max-height: 720px) {
+  aside .section {
+    margin-top: 7px;
+  }
+  aside .machines {
+    max-height: 90px;
+  }
+  .brand {
+    max-height: 48px;
+  }
+  .canvas {
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+  .projectHome {
+    margin: 0 auto;
+  }
+  .projectHome .connection {
+    margin: 10px 0;
+  }
+  .composer textarea {
+    min-height: 44px;
+    height: 48px;
+  }
+  .bottom {
+    max-height: 24vh;
+  }
+}
+
+.projectbar button.primary {
+  color: white;
+}
+.projectbar small {
+  color: var(--muted);
+}
+.liveLog {
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+}
+.liveLog pre {
+  overflow: visible;
+}
+.past {
+  flex: 1.25;
+}
+.projectHome .connection strong {
+  min-width: 68px;
+}
+.bottom .notice {
+  padding: 8px;
+  margin: 4px 0;
+}
+.bottom summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+.metrics button {
+  font-variant-numeric: tabular-nums;
+}
+
+.version {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.runSteps {
+  margin: 10px 0;
+  padding: 4px 10px 4px 34px;
+  max-height: 30vh;
+  overflow: auto;
+  border-left: 2px solid var(--accent);
+  background: var(--panel);
+}
+.runSteps li::marker,
+.runSteps small {
+  color: var(--muted);
+}
+.runSteps summary {
+  padding: 5px 0;
+  cursor: pointer;
+}
+.runSteps small {
+  margin-left: 6px;
+}
+.runTrail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 9px;
+  font-size: 12px;
+  color: var(--muted);
+  background: var(--panel);
+  position: sticky;
+  top: 0;
+  padding: 5px 0;
+}
+.runTrail span + span::before {
+  content: "›";
+  color: var(--muted);
+  margin-right: 9px;
+}
+.runTrail [aria-current] {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.modal .runSteps summary {
+  margin: 0;
+  padding: 8px 0;
+  font-family: inherit;
+}
+.runSteps details {
+  margin-bottom: 0;
+}
+.modal > .profileActions:last-child {
+  position: sticky;
+  bottom: -24px;
+  margin: 8px 0 -24px;
+  border-top: 1px solid var(--line);
+  padding: 12px 0;
+  background: var(--bg);
+}
+@media (max-height: 720px) {
+  .profileGrid label {
+    margin: 2px 0;
+  }
+  .profileGrid input,
+  .profileGrid select {
+    padding: 6px 9px;
+    margin: 3px 0;
+  }
+  .checks {
+    margin: 8px 0;
+  }
+  .modal:has(.profileGrid) > div:first-child {
+    margin-bottom: 6px;
+  }
+}

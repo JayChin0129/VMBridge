@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.0 · Windows preview
+
+- Open local folders independently of SSH. Search paths, preview text, review edits and backups, or launch a chosen IDE.
+- Add reusable Python, Maven and custom script profiles, controlled AI proposals, guest variable references, structured progress, foreground logs, deterministic diagnosis and bounded result retrieval.
+- Add selected Windows service checks, temporary reverse SSH forwarding and low-frequency Linux status.
+- Default to AI offline. Add local-only requests, reviewable filtered JSON, isolated history and Windows DPAPI workspace storage. Keep a protected copy of old data before upgrading.
+- Retire per-task budget settings, budget continuation, unrestricted model access and the home demo. Keep safety limits, cancellation, task-bound grants and the isolated example tests.
+
 ## 0.5.0
 
 - Persistent Windows and guest folder pairs, root ignore files, incremental push and conflict detection.
