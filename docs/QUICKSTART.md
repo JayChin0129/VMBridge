@@ -2,9 +2,9 @@
 
 [中文](#中文) · [English](#english)
 
-> 0.6.0 is an unreleased focused preview. The public `main` branch is still 0.5.0.
-> Build or launch instructions are in [README.md](../README.md); `build/VMBridge.exe`
-> is generated output, not a file in a fresh clone. Verification status is in
+> 0.6.0 is an unsigned focused preview published as a GitHub prerelease.
+> Download, build or launch instructions are in [README.md](../README.md);
+> `build/VMBridge.exe` is generated output, not a file in a fresh clone. Verification status is in
 > [VALIDATION.md](VALIDATION.md).
 
 ## 中文
@@ -125,7 +125,7 @@ unittest 中有一项边界测试失败，退出码为 1，这是示例故意设
 
 ### 9. 验证状态与安全限制
 
-0.6.0 是尚未发布的聚焦版预览；公开的 `main` 仍为 0.5.0。2026-12-25 的一次
+0.6.0 是已发布的未签名聚焦版预览。2026-12-25 的一次
 Ubuntu 22.04.5 实机检查已通过真实 SSH/SFTP、示例失败→修复→通过和 CSV 取回。
 这只是一个客户机环境；GitHub 托管环境的全新克隆构建已通过。创建虚拟环境、安装
 依赖、Linux Maven、外部模型和更多客户机组合仍待验证。准确范围与限制只以
@@ -298,7 +298,7 @@ appears.
 
 ### 9. Verification status and safety limits
 
-0.6.0 is an unreleased focused preview; public `main` is still 0.5.0. One
+0.6.0 is a published unsigned focused preview. One
 owner-authorized check on Ubuntu 22.04.5 on 2026-12-25 passed real SSH/SFTP,
 the example's failure → reviewed fix → passing rerun, and CSV pull. It is
 one guest environment only; a GitHub-hosted clean-clone build has passed.

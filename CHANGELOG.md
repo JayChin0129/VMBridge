@@ -1,10 +1,10 @@
 # Changelog
 
-## 0.6.0 preview — focused scope (unreleased)
+## 0.6.0 preview — focused scope
 
-This entry describes the in-development, unreleased 0.6.0 focused preview on
-`refocus/v0.6-core`. The public `main` branch remains 0.5.0. Nothing here is a
-release or verification claim; see [docs/VALIDATION.md](docs/VALIDATION.md).
+Published on 2026-12-25 as an unsigned GitHub prerelease on tag `v0.6.0`.
+The verification record and its limits are in
+[docs/VALIDATION.md](docs/VALIDATION.md).
 
 ### Added
 

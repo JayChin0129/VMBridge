@@ -2,10 +2,9 @@
 
 VMBridge is a focused Windows-to-Linux-VM workflow for reviewed file transfer,
 structured runs, and result acceptance. Contributions are welcome in English or
-Chinese. The 0.6.0 preview is still in development; the public `main` branch is
-0.5.0 until the focused branch is merged and released. See
-[docs/ROADMAP.md](docs/ROADMAP.md) for the current scope before proposing a new
-feature.
+Chinese. The 0.6.0 focused preview is the current preview release; see
+[docs/VALIDATION.md](docs/VALIDATION.md) for what was actually checked and
+[docs/ROADMAP.md](docs/ROADMAP.md) for scope before proposing a new feature.
 
 ## Environment
 

@@ -1,6 +1,6 @@
 # Validation · 0.6.0 focused preview
 
-Observed on Windows x64 on 2026-12-25 in the `refocus/v0.6-core` worktree.
+Observed on Windows x64 on 2026-12-25 for the 0.6.0 preview.
 These are local observations, not a claim that GitHub Actions has run or that
 every Linux guest/tool path works. The 0.5 validation record remains in Git
 history; it is not evidence for this focused scope.

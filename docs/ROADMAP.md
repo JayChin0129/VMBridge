@@ -4,10 +4,9 @@
 
 ## English
 
-This roadmap describes the focused 0.6.0 preview on `refocus/v0.6-core`. It is
-directional, not a delivery schedule or a promise that an item ships in 0.6.0.
-The public `main` branch remains 0.5.0. Verification claims live only in
-[docs/VALIDATION.md](VALIDATION.md).
+This roadmap describes the focused 0.6.0 preview. It is directional, not a
+delivery schedule or a promise that a later item ships in 0.6.0. Verification
+claims live only in [docs/VALIDATION.md](VALIDATION.md).
 
 ### Completed foundation, retained in the focused scope
 
@@ -86,7 +85,7 @@ the first live check and its limits are recorded in [VALIDATION.md](VALIDATION.m
 
 ## 中文摘要
 
-本路线图描述 `refocus/v0.6-core` 上的聚焦版 0.6.0 预览，不是工期承诺。公开的 `main` 仍是 0.5.0；验证结论只写在 [docs/VALIDATION.md](VALIDATION.md)。
+本路线图描述聚焦版 0.6.0 预览，不是工期承诺；验证结论只写在 [docs/VALIDATION.md](VALIDATION.md)。
 
 - **已完成并保留的基础**：本地工作区、审查式编辑与备份、三方比较同步、冲突阻止、不传播删除、客户机文本差异审查；主机指纹、账号/虚拟机/项目绑定、Windows 文件句柄固定和路径检查；Python 优先的结构化运行配置、按风险审批、有界日志、退出码、结果预览与单独取回；DPAPI 工作区、凭据管理器和默认离线模型策略。以上仅代表分支实现与部分本地/回环测试，不代表所有真实 Linux 组合已验证；首个实机检查及其边界见 [VALIDATION.md](VALIDATION.md)。
 - **已在分支实现、验证继续**：默认界面已收束为打开本地文件夹或示例、连接已有 Linux 虚拟机、环境自检（Doctor）；默认的通用 AI 聊天/Agent、历史和记忆、指标、服务转发、快照与线程已移除；受支持的渲染绑定不再暴露终端和直接执行；可选的单次文本诊断 `AssistOnce` 已加入；文档已同步。一次经所有者授权的 Ubuntu 22.04.5 检查已通过 SSH/SFTP、示例失败→审查修复→重跑通过、Doctor 和 CSV 取回，详见 [VALIDATION.md](VALIDATION.md)。

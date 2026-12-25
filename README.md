@@ -10,7 +10,7 @@ VMBridge is a controlled execution and acceptance layer between Windows and a Li
 
 [Why VMBridge](docs/COMPARISON.md) · [Roadmap](docs/ROADMAP.md) · [Validation](docs/VALIDATION.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
-> **Development status:** 0.6.0 is an unreleased focused preview. The public `main` branch is still 0.5.0, and no 0.6.0 binary has been published. Check [docs/VALIDATION.md](docs/VALIDATION.md) for the current verification record and limits.
+> **Release status:** 0.6.0 is an unsigned focused preview, published as a GitHub prerelease on 2026-12-25. Download the archive from [GitHub Releases](https://github.com/JayChin0129/VMBridge/releases/tag/v0.6.0). Check [docs/VALIDATION.md](docs/VALIDATION.md) for the exact verification record and limits.
 
 ## Why VMBridge
 
@@ -20,7 +20,7 @@ VMBridge is a controlled execution and acceptance layer between Windows and a Li
 
 ## Quick start
 
-There is no prebuilt 0.6.0 download yet. Prebuilt archives, when published, appear on [GitHub Releases](https://github.com/JayChin0129/VMBridge/releases). To try this branch from a fresh checkout on Windows x64 with WebView2, install PowerShell 7, Go 1.27.5, Node 24, npm, and Python 3, then run:
+Download the unsigned Windows x64 archive from [GitHub Releases](https://github.com/JayChin0129/VMBridge/releases/tag/v0.6.0), verify it against the included SHA-256 file, extract it, and run `VMBridge.exe`. WebView2 is required. To build from this checkout instead, install PowerShell 7, Go 1.27.5, Node 24, npm, and Python 3, then run:
 
 ```powershell
 pwsh ./build.ps1

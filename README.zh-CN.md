@@ -10,7 +10,7 @@ VMBridge 是 Windows 与 Linux 客户机之间的受控执行与验收层，不�
 
 [为什么选 VMBridge](docs/COMPARISON.md) · [路线图](docs/ROADMAP.md) · [验证记录](docs/VALIDATION.md) · [参与贡献](CONTRIBUTING.md) · [安全边界](SECURITY.md)
 
-> **开发状态：** 0.6.0 是尚未发布的聚焦版预览；公开的 `main` 仍为 0.5.0，尚无 0.6.0 下载包。当前验证范围与限制以 [docs/VALIDATION.md](docs/VALIDATION.md) 为准。
+> **发布状态：** 0.6.0 是未签名的聚焦版预览，已于 2026-12-25 作为 GitHub prerelease 发布。请从 [GitHub Releases](https://github.com/JayChin0129/VMBridge/releases/tag/v0.6.0) 下载压缩包；准确验证范围与限制以 [docs/VALIDATION.md](docs/VALIDATION.md) 为准。
 
 ## 为什么选 VMBridge
 
@@ -20,7 +20,7 @@ VMBridge 是 Windows 与 Linux 客户机之间的受控执行与验收层，不�
 
 ## 快速开始
 
-0.6.0 尚无预编译下载包。发布后的压缩包会出现在 [GitHub Releases](https://github.com/JayChin0129/VMBridge/releases)。当前分支请从全新克隆构建；Windows x64 需要 WebView2，并安装 PowerShell 7、Go 1.27.5、Node 24、npm 和 Python 3：
+从 [GitHub Releases](https://github.com/JayChin0129/VMBridge/releases/tag/v0.6.0) 下载未签名的 Windows x64 压缩包，用随附的 SHA-256 文件校验后解压并运行 `VMBridge.exe`；系统需要 WebView2。也可以从当前代码自行构建：安装 PowerShell 7、Go 1.27.5、Node 24、npm 和 Python 3，然后运行：
 
 ```powershell
 pwsh ./build.ps1
