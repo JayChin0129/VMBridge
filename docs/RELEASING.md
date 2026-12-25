@@ -32,9 +32,10 @@ TypeScript build, Go tests, `go vet`, the production Go build, third-party
 notices, and copying release documents into the generated `build/` directory.
 Generated output belongs under `ui/dist/` and `build/`; do not edit it by hand.
 
-The workflow runs these checks on every push and pull request, with `go vet`
-also shown as a separate CI step. A clean build is not proof of a live guest
-integration; see the validation matrix below.
+The workflow runs these checks on every push and pull request through
+`build.ps1`. `ui/dist` is generated and not committed, so Go steps that import
+the embedded UI must run only after the front-end build. A clean build is not
+proof of a live guest integration; see the validation matrix below.
 
 ### Optional Maven integration fixture
 
