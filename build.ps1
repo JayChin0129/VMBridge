@@ -23,13 +23,23 @@ try {
   if ($LASTEXITCODE) { throw "frontend" }
 } finally { Pop-Location }
 New-Item -ItemType Directory -Force build | Out-Null
+$testTemp = Join-Path $PSScriptRoot 'build/test-temp'
+New-Item -ItemType Directory -Force $testTemp | Out-Null
+$previousTemp, $previousTmp = $env:TEMP, $env:TMP
 $mavenSetting = $env:VMBRIDGE_MAVEN
 try {
+  # Go's t.TempDir follows TEMP/TMP. Hosted Windows runners can expose an
+  # 8.3 short-name component (for example RUNNER~1); keep test data under the
+  # checkout so the Windows path-policy tests see the same long-form paths as
+  # local runs. This changes only the test process environment.
+  $env:TEMP = $testTemp
+  $env:TMP = $testTemp
   if ($IncludeMavenFixtures) { $env:VMBRIDGE_MAVEN='1' }
   go test -count=1 .
   if ($LASTEXITCODE) { throw "go tests" }
 } finally {
   $env:VMBRIDGE_MAVEN = $mavenSetting
+  $env:TEMP, $env:TMP = $previousTemp, $previousTmp
 }
 go vet .
 if ($LASTEXITCODE) { throw "go vet" }
