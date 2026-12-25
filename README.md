@@ -66,7 +66,7 @@ See [docs/COMPARISON.md](docs/COMPARISON.md) for the detailed positioning and no
 
 ## Validation and boundaries
 
-Verification status lives in [docs/VALIDATION.md](docs/VALIDATION.md). One owner-authorized check on an Ubuntu 22.04.5 guest passed real SSH/SFTP upload, the deliberate Python failure, a reviewed local fix, a passing rerun and CSV pull. Creating a venv, installing dependencies, Linux Maven, external model requests, hosted CI and a wider guest matrix remain unverified. Do not treat loopback fixtures as a real guest result.
+Verification status lives in [docs/VALIDATION.md](docs/VALIDATION.md). One owner-authorized check on an Ubuntu 22.04.5 guest passed real SSH/SFTP upload, the deliberate Python failure, a reviewed local fix, a passing rerun and CSV pull; a GitHub-hosted clean-clone build also passed. Creating a venv, installing dependencies, Linux Maven, external model requests and a wider guest matrix remain unverified. Do not treat loopback fixtures as a real guest result.
 
 - Use a dedicated project folder on a fixed drive, a trusted disposable Linux guest, and an unprivileged guest account. This is not a sandbox for untrusted repositories.
 - Builds, scripts, dependency installation, and external editors can execute code with your Windows or guest account's privileges and may access the network. Turning AI offline does not stop those processes from using the network.

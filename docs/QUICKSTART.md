@@ -127,8 +127,9 @@ unittest 中有一项边界测试失败，退出码为 1，这是示例故意设
 
 0.6.0 是尚未发布的聚焦版预览；公开的 `main` 仍为 0.5.0。2026-12-25 的一次
 Ubuntu 22.04.5 实机检查已通过真实 SSH/SFTP、示例失败→修复→通过和 CSV 取回。
-这只是一个客户机环境：创建虚拟环境、安装依赖、Linux Maven、外部模型、托管 CI
-和更多客户机组合仍待验证。准确范围与限制只以 [VALIDATION.md](VALIDATION.md) 为准。
+这只是一个客户机环境；GitHub 托管环境的全新克隆构建已通过。创建虚拟环境、安装
+依赖、Linux Maven、外部模型和更多客户机组合仍待验证。准确范围与限制只以
+[VALIDATION.md](VALIDATION.md) 为准。
 
 - 使用固定磁盘上的专用项目文件夹、可信且可丢弃的 Linux 客户机，以及普通用户
   账号。VMBridge 不是运行不可信仓库的沙箱。
@@ -300,9 +301,9 @@ appears.
 0.6.0 is an unreleased focused preview; public `main` is still 0.5.0. One
 owner-authorized check on Ubuntu 22.04.5 on 2026-12-25 passed real SSH/SFTP,
 the example's failure → reviewed fix → passing rerun, and CSV pull. It is
-one guest environment only: creating a venv, installing dependencies, Linux
-Maven, external models, hosted CI and a wider guest matrix still need
-verification. The exact scope and limits are maintained only in
+one guest environment only; a GitHub-hosted clean-clone build has passed.
+Creating a venv, installing dependencies, Linux Maven, external models and a
+wider guest matrix still need verification. The exact scope and limits are maintained only in
 [VALIDATION.md](VALIDATION.md).
 
 - Use a dedicated project folder on a fixed drive, a trusted disposable Linux

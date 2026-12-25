@@ -137,10 +137,10 @@ the current scope; check [docs/COMPARISON.md](docs/COMPARISON.md) and
 Keep a pull request small and focused. Include the commands you actually ran,
 their results, and any relevant boundary or data-migration impact. Use the pull
 request template. Maintainers and CI validate the branch associated with the
-PR; this guide does not claim that CI is green or that broad real-Linux
-coverage exists. One owner-authorized Ubuntu check is recorded in
-[docs/VALIDATION.md](docs/VALIDATION.md). Never add a real VM snapshot, restore,
-or credential to automated checks.
+PR; check the visible Actions result for that commit, and do not treat hosted
+CI as broad real-Linux coverage. One owner-authorized Ubuntu check is recorded
+in [docs/VALIDATION.md](docs/VALIDATION.md). Never add a real VM snapshot,
+restore, or credential to automated checks.
 
 Examples of useful first contributions:
 

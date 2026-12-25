@@ -37,6 +37,10 @@ revert a real VM in automated tests.
   Windows session cannot create one. No race build was run.
 - **14 Vitest cases in 4 files passed.** `tsc --noEmit`, Vite production build
   and `go vet .` passed. The full `./build.ps1 -IncludeMavenFixtures` completed.
+- **GitHub Actions passed.** The [Windows build run 51803752466](https://github.com/JayChin0129/VMBridge/actions/runs/51803752466)
+  passed on commit `8ea15df`, including the clean-checkout `build.ps1` step.
+  The default workflow skips the opt-in Maven fixture, so that green run is not
+  evidence for `TestMavenRun`; that test passed in the local Maven-enabled run.
 - **The production UI was opened and inspected.** The Environment check modal
   rendered real Doctor results through the narrowed Wails `PublicAPI` binding,
   including the saved Ubuntu guest's SSH/SFTP/Python/pip/venv states described
@@ -78,8 +82,8 @@ was performed.
 
 ## Not yet verified
 
-- A GitHub-hosted CI run of this branch, a fresh-clone build on a clean machine,
-  and a second Ubuntu/Debian/RHEL guest or a different SSH server.
+- A second Ubuntu/Debian/RHEL guest or a different SSH server, and a
+  fresh-clone build on a non-CI developer machine with no prebuilt `ui/dist`.
 - Creating a virtual environment, installing packages from `requirements.txt`
   or a Python package, and running Linux Maven/custom scripts on a real guest.
   The observed Ubuntu guest lacked the `venv`/`ensurepip` module; Doctor reports
