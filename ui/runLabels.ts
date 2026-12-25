@@ -104,44 +104,11 @@ const STEPS: Record<string, StepText> = {
     ],
   },
   model_request: {
-    label: ["模型请求", "Model request"],
+    label: ["AI 单次诊断", "Single-shot AI diagnosis"],
     help: [
-      "向模型发送提示并读取回复",
-      "Sends a prompt to the model and reads the reply",
+      "发送编辑并核对过的诊断文本，不调用工具",
+      "Sends the reviewed diagnosis text without calling tools",
     ],
-  },
-  execute_command: {
-    label: ["执行命令", "Execute command"],
-    help: [
-      "执行一条命令，可能改动系统状态",
-      "Runs one command that may change system state",
-    ],
-  },
-  read_file: {
-    label: ["读取文件", "Read file"],
-    help: ["读取指定文件内容", "Reads the content of a given file"],
-  },
-  write_file: {
-    label: ["写入文件", "Write file"],
-    help: [
-      "写入文件，会覆盖原有内容",
-      "Writes a file and may overwrite existing content",
-    ],
-  },
-  list_directory: {
-    label: ["列出目录", "List directory"],
-    help: [
-      "列出目录内容用于确认路径",
-      "Lists directory entries to confirm paths",
-    ],
-  },
-  get_system_info: {
-    label: ["系统信息", "System info"],
-    help: ["读取系统的基础信息", "Reads basic system information"],
-  },
-  get_environment_memory: {
-    label: ["环境记忆", "Environment memory"],
-    help: ["读取已记录的环境记忆内容", "Reads the stored environment memory"],
   },
 };
 

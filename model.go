@@ -246,17 +246,19 @@ func (a *App) TestModel() (string, error) {
 		return "", e
 	}
 	defer a.end()
-	m := a.data.Model
-	if e = checkModel(a.data.Privacy, m); e != nil {
+	a.mu.Lock()
+	m, policy := a.data.Model, a.data.Privacy
+	a.mu.Unlock()
+	if e = checkModel(policy, m); e != nil {
 		return "", e
 	}
-	ctx = a.auditContext(ctx, a.data.Privacy)
-	r, e := request(ctx, m, secret(modelKey(m)), []M{{"role": "system", "content": "Test only. No VM connected."}, {"role": "user", "content": "Call get_system_info once for a capability test."}}, true, func(string) {})
+	ctx = a.auditContext(ctx, policy)
+	_, e = request(ctx, m, secret(modelKey(m)), []M{
+		{"role": "system", "content": "Connectivity test only. Reply with a short plain-text response. Do not call tools or request actions."},
+		{"role": "user", "content": "Reply with OK."},
+	}, false, func(string) {})
 	if e != nil {
 		return "", e
-	}
-	if len(r.Calls) > 0 && r.Calls[0].Fn.Name == "get_system_info" {
-		return "toolOK", nil
 	}
 	return "chatOK", nil
 }

@@ -1,12 +1,62 @@
 # Changelog
 
-## 0.6.0 · Windows preview
+## 0.6.0 preview — focused scope (unreleased)
 
-- Open local folders independently of SSH. Search paths, preview text, review edits and backups, or launch a chosen IDE.
-- Add reusable Python, Maven and custom script profiles, controlled AI proposals, guest variable references, structured progress, foreground logs, deterministic diagnosis and bounded result retrieval.
-- Add selected Windows service checks, temporary reverse SSH forwarding and low-frequency Linux status.
-- Default to AI offline. Add local-only requests, reviewable filtered JSON, isolated history and Windows DPAPI workspace storage. Keep a protected copy of old data before upgrading.
-- Retire per-task budget settings, budget continuation, unrestricted model access and the home demo. Keep safety limits, cancellation, task-bound grants and the isolated example tests.
+This entry describes the in-development, unreleased 0.6.0 focused preview on
+`refocus/v0.6-core`. The public `main` branch remains 0.5.0. Nothing here is a
+release or verification claim; see [docs/VALIDATION.md](docs/VALIDATION.md).
+
+### Added
+
+- A focused first-run path built around a local project or bundled sample, an
+  existing Linux VM, and a read-only Environment check (Doctor) of host and
+  active-connection capabilities.
+- The bundled shipping example now runs three unittest checks directly. Its
+  intentional boundary failure exits 1; after the user fixes the local file and
+  reruns, a successful run exits 0 and writes `output/shipping.csv` for review
+  and retrieval. A failed new run setup is saved so it can be retried.
+- Structured run setups with a Python-first workflow: interpreter and
+  virtual-environment checks, optional approved dependency installation, a
+  visible step plan, bounded logs, exit status, and separate result retrieval.
+- Local workspace review for small UTF-8 text files, including diffs, backups
+  before replacement, and a reviewed path for tracked guest-side text changes.
+- Windows DPAPI protection for workspace data, Credential Manager storage for
+  long-lived secrets, and an AI-off-by-default policy with an explicit
+  outbound review.
+- Optional single-shot text diagnosis (`AssistOnce`) for text the user explicitly
+  supplies. It returns text only and has no automatic tool execution.
+
+### Changed
+
+- The focused preview is a controlled execution and acceptance layer, not a
+  general-purpose AI workspace. The core flow is: local project, reviewed
+  sync, structured run setup, logs and exit status, reviewed results.
+- Python is the flagship workflow. Maven and custom script run setups move to
+  secondary paths; Windows Maven/Wrapper packaging is deferred.
+- The default interface no longer presents a terminal or direct command
+  execution. The supported renderer binding (`PublicAPI`) does not expose the
+  legacy terminal or direct-command methods; their old engine code remains
+  outside the supported surface.
+
+### Cut from the default preview
+
+- General-purpose in-app AI chat and agent modes, model-driven profile drafts,
+  and automatic tool execution.
+- Conversation history, VM and environment memory, and thread management.
+- VM metrics, selected-service checks, and temporary SSH service forwarding.
+- VMware snapshot and restore workflows, and snapshot controls in the default
+  interface.
+
+### Preserved
+
+- Three-way sync conflict protection, no deletion propagation, first-upload
+  review, host-key verification, per-account VM and project identity, pinned
+  Windows file handles, canonical-path checks, backups, and bounded output.
+- Local tests and loopback fixtures for the Windows-side workflow, plus one
+  owner-authorized Ubuntu 22.04.5 guest check of real SSH/SFTP, the shipping
+  failure → reviewed fix → passing rerun and CSV pull. That single check is not
+  a support matrix; details and remaining gaps are in
+  [docs/VALIDATION.md](docs/VALIDATION.md).
 
 ## 0.5.0
 

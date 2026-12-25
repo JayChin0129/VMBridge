@@ -1,3 +1,9 @@
+[CmdletBinding()]
+param(
+  # Opt in to TestMavenRun. This requires JDK/Maven and a populated offline cache;
+  # it never warms the cache or downloads dependencies. See docs/RELEASING.md.
+  [switch]$IncludeMavenFixtures
+)
 $ErrorActionPreference='Stop'
 Set-Location $PSScriptRoot
 $target = Join-Path $PSScriptRoot 'build/VMBridge.exe'
@@ -17,8 +23,14 @@ try {
   if ($LASTEXITCODE) { throw "frontend" }
 } finally { Pop-Location }
 New-Item -ItemType Directory -Force build | Out-Null
-go test -count=1 .
-if ($LASTEXITCODE) { throw "go tests" }
+$mavenSetting = $env:VMBRIDGE_MAVEN
+try {
+  if ($IncludeMavenFixtures) { $env:VMBRIDGE_MAVEN='1' }
+  go test -count=1 .
+  if ($LASTEXITCODE) { throw "go tests" }
+} finally {
+  $env:VMBRIDGE_MAVEN = $mavenSetting
+}
 go vet .
 if ($LASTEXITCODE) { throw "go vet" }
 go build -trimpath -tags production -ldflags="-s -w -H windowsgui" -o build/VMBridge.exe .

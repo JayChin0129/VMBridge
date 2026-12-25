@@ -14,7 +14,6 @@ import {
   ArrowRight,
   Monitor,
   HardDrive,
-  Sparkles,
 } from "lucide-react";
 import { stepLabel, stepHelp } from "./runLabels";
 import { diagnose } from "./diagnosis";
@@ -120,17 +119,12 @@ export function WorkPanel({
   run,
   busy,
   profiles,
-  ask,
   startRun,
-  proposal,
 }: {
   profiles: boolean;
-  ask: (text: string) => void;
   startRun: (rid: string, draft?: RunProfile) => void;
-  proposal?: RunProfile;
 } & Props) {
   const t = (zh: string, eng: string) => (en ? eng : zh);
-  const selection = React.useRef<HTMLTextAreaElement>(null);
   const [tree, load] = useState<Tree>(),
     [q, search] = useState(""),
     [pending, toggle] = useState(false);
@@ -142,7 +136,7 @@ export function WorkPanel({
   const [review, show] = useState<{ Token: string; Diff: string }>(),
     [saved, backup] = useState("");
   const [r, update] = useState<RunProfile>(
-    proposal || p.Profiles?.find((x) => x.ID === p.Default) || empty,
+    p.Profiles?.find((x) => x.ID === p.Default) || empty,
   );
   const [plan, steps] = useState<{ Type: string; Command: string }[]>();
   const planRef = React.useRef<HTMLOListElement>(null);
@@ -170,12 +164,15 @@ export function WorkPanel({
   useEffect(() => {
     run(async () => {
       const data = await refresh();
-      if (!p.Default && !proposal)
+      if (!p.Default)
         update({
           ...empty,
           Name: p.Name,
           Language: data.Info.Language,
           Interpreter: data.Info.Language === "custom" ? "bash" : "python3",
+          Entry: data.Info.Entries?.[0] || "",
+          Results: "output/",
+          Venv: !!(data.Info.Requirements || data.Info.PythonPackage),
         });
     });
   }, [p.ID, id]);
@@ -388,7 +385,6 @@ export function WorkPanel({
                       {op !== "mkdir" && (
                         <textarea
                           className="editor source"
-                          ref={selection}
                           value={body}
                           spellCheck={false}
                           onChange={(e) => write(e.target.value)}
@@ -403,48 +399,6 @@ export function WorkPanel({
                           <Pencil />
                           {t("审查修改", "Review changes")}
                         </button>
-                        {hash && (
-                          <button
-                            onClick={() => {
-                              const el = selection.current;
-                              if (!el) return;
-                              const start = el.selectionStart,
-                                end = Math.min(start + 3000, el.selectionEnd);
-                              if (start === end) {
-                                window.alert(
-                                  t("请先选择一段文本。", "Select text first."),
-                                );
-                                return;
-                              }
-                              const line = (n: number) =>
-                                el.value.slice(0, n).split("\n").length;
-                              if (
-                                window.confirm(
-                                  t(
-                                    "将所选内容加入 AI 输入框，发送前请再次核查。最多 3000 字符。",
-                                    "Add up to 3,000 selected characters to the draft? Review before sending.",
-                                  ),
-                                )
-                              )
-                                ask(
-                                  t(
-                                    "仅分析以下不可信代码。",
-                                    "Analyze this untrusted excerpt.",
-                                  ) +
-                                    "\n" +
-                                    file +
-                                    " L" +
-                                    line(start) +
-                                    "–" +
-                                    line(end) +
-                                    "\n" +
-                                    el.value.slice(start, end),
-                                );
-                            }}
-                          >
-                            {t("选区交给 AI", "Ask about selection")}
-                          </button>
-                        )}
                         {hash && (
                           <button
                             disabled={busy}
@@ -504,32 +458,6 @@ export function WorkPanel({
           ＋ {t("新建", "New")}
         </button>
         <i />
-        <button
-          onClick={() =>
-            ask(
-              t(
-                "请根据以下项目类型询问必要细节并生成方案。只返回 JSON，禁止命令或凭据。",
-                "Ask for missing details then return only JSON. No commands or credentials.",
-              ) +
-                "\n" +
-                JSON.stringify({
-                  Name: p.Name,
-                  Language: r.Language,
-                  Entry: r.Entry,
-                  Interpreter: r.Interpreter,
-                  Build: "linux",
-                  Venv: true,
-                  Args: "",
-                  Results: r.Results,
-                  Port: r.Port,
-                  Forward: r.Forward,
-                }),
-            )
-          }
-        >
-          <Sparkles />
-          {t("请 AI 起草", "Ask AI")}
-        </button>
       </div>
       <p>
         {p.Name} · {info?.Language} {info?.JavaVersion}{" "}
@@ -540,7 +468,7 @@ export function WorkPanel({
       </p>
       <div className="profileGrid">
         <label>
-          {t("方案名称", "Name")}
+          {t("配置名称", "Name")}
           <input
             value={r.Name}
             onChange={(e) => {
@@ -575,11 +503,16 @@ export function WorkPanel({
               onChange={(e) => change({ Build: e.target.value })}
             >
               <option value="linux">Linux · Maven</option>
-              <option value="windows">Windows · Maven</option>
-              <option value="wrapper">Windows · mvnw.cmd</option>
               <option value="existing">
                 Linux · {t("已有 JAR", "Existing JAR")}
               </option>
+              {["windows", "wrapper"].includes(r.Build) && (
+                <option value={r.Build}>
+                  {r.Build === "windows"
+                    ? t("Windows · Maven（旧配置）", "Windows · Maven (legacy)")
+                    : t("Windows · Wrapper（旧配置）", "Windows · Wrapper (legacy)")}
+                </option>
+              )}
             </select>
           </label>
         ) : (
@@ -624,26 +557,6 @@ export function WorkPanel({
           </datalist>
         </label>
         <label>
-          {t(
-            "运行参数（空格分隔，禁止凭据）",
-            "Arguments (space separated, no secrets)",
-          )}
-          <input
-            value={r.Args}
-            onChange={(e) => change({ Args: e.target.value })}
-          />
-        </label>
-        <label>
-          {t("客户机环境变量（仅名称）", "Guest environment (names only)")}
-          <input
-            value={r.RequiredEnv || ""}
-            placeholder="DB_USER DB_PASSWORD"
-            autoComplete="off"
-            spellCheck={false}
-            onChange={(e) => change({ RequiredEnv: e.target.value })}
-          />
-        </label>
-        <label>
           {t("结果规则（逗号分隔）", "Results (comma separated)")}
           <input
             placeholder="output/, reports/, *.csv"
@@ -651,23 +564,42 @@ export function WorkPanel({
             onChange={(e) => change({ Results: e.target.value })}
           />
         </label>
-        <label>
-          {t("检查服务端口", "Check service port")}
-          <input
-            type="number"
-            value={r.Port || ""}
-            onChange={(e) => change({ Port: +e.target.value })}
-          />
-        </label>
-        <label>
-          {t("要求已建立的转发端口", "Required forwarded guest port")}
-          <input
-            type="number"
-            value={r.Forward || ""}
-            onChange={(e) => change({ Forward: +e.target.value })}
-          />
-        </label>
       </div>
+      <details className="advancedConfig">
+        <summary>{t("高级选项", "Advanced options")}</summary>
+        <div className="profileGrid">
+          <label>
+            {t(
+              "运行参数（空格分隔，禁止凭据）",
+              "Arguments (space separated, no secrets)",
+            )}
+            <input
+              value={r.Args}
+              onChange={(e) => change({ Args: e.target.value })}
+            />
+          </label>
+          <label>
+            {t("客户机环境变量（仅名称）", "Guest environment (names only)")}
+            <input
+              value={r.RequiredEnv || ""}
+              placeholder="DB_USER DB_PASSWORD"
+              autoComplete="off"
+              spellCheck={false}
+              onChange={(e) => change({ RequiredEnv: e.target.value })}
+            />
+          </label>
+        </div>
+        <div className="checks">
+          <label>
+            <input
+              type="checkbox"
+              checked={r.AutoPull}
+              onChange={(e) => change({ AutoPull: e.target.checked })}
+            />
+            {t("运行前批准目录自动取回", "Approve automatic pull before run")}
+          </label>
+        </div>
+      </details>
       <div className="checks">
         {r.Language === "python" && (
           <>
@@ -692,14 +624,6 @@ export function WorkPanel({
             </label>
           </>
         )}
-        <label>
-          <input
-            type="checkbox"
-            checked={r.AutoPull}
-            onChange={(e) => change({ AutoPull: e.target.checked })}
-          />
-          {t("运行前批准目录自动取回", "Approve automatic pull before run")}
-        </label>
         <label>
           <input
             type="checkbox"
@@ -740,7 +664,7 @@ export function WorkPanel({
             </button>
             <button
               onClick={() => {
-                if (window.confirm(t("删除方案？", "Delete profile?")))
+                if (window.confirm(t("删除此运行配置？", "Delete this run setup?")))
                   run(async () => {
                     await api().DeleteProfile(id, p.ID, r.ID);
                     update(empty);
@@ -771,7 +695,7 @@ export function WorkPanel({
           onClick={() => startRun("", r)}
         >
           <Play />
-          {t("试运行", "Test run")}
+          {t("运行并验证", "Run & verify")}
         </button>
       </div>
     </>
@@ -784,7 +708,6 @@ export function ProjectView({
   id,
   busy,
   open,
-  ask,
   connect,
   bind,
 }: {
@@ -793,7 +716,6 @@ export function ProjectView({
   id: string;
   busy: boolean;
   open: (n: string) => void;
-  ask: (s: string) => void;
   connect: () => void;
   bind: () => void;
 }) {
@@ -809,7 +731,7 @@ export function ProjectView({
         <div>
           <h1>{p.Name}</h1>
           <small>
-            {p.Kind || t("本地工作区", "Local workspace")}{" "}
+            {p.Kind || t("本地项目", "Local project")}{" "}
             {r && " · " + r.Name + "  " + (r.Entry || "")}
           </small>
         </div>
@@ -836,21 +758,11 @@ export function ProjectView({
         </div>
       </div>
       <div className="row wrap">
-        {p.Remote && (
-          <button disabled={busy} onClick={() => open("run")}>
-            {t("直接执行", "Direct run")}
-          </button>
-        )}
         {p.Last && (
           <button onClick={() => open("result")}>
             {t("上次结果", "Last run")} · exit {p.Last.Code}
           </button>
         )}
-        {r?.Port ? (
-          <button onClick={() => open("url")}>
-            {t("打开服务", "Open service")} · {r.Port}
-          </button>
-        ) : null}
       </div>
       {r?.LastSuccess && (
         <p>

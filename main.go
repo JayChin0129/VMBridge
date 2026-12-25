@@ -246,7 +246,7 @@ func main() {
 		AssetServer: &assetserver.Options{Assets: assets},
 		OnStartup:   func(ctx context.Context) { a.ctx = ctx },
 		OnShutdown:  func(context.Context) { a.Stop(); a.Disconnect() },
-		Bind:        []interface{}{a},
+		Bind:        []interface{}{NewPublicAPI(a)},
 	})
 	if e != nil {
 		panic(e)

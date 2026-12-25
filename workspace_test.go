@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -159,9 +160,14 @@ func createReparse(kind, link, other string) error {
 	if kind == "SymbolicLink" {
 		return os.Symlink(other, link)
 	}
-	cmd := exec.Command("pwsh.exe", "-NoProfile", "-NonInteractive", "-Command", "$ErrorActionPreference='Stop'; New-Item -ItemType Junction -Path $env:VMB_LINK -Target $env:VMB_OTHER | Out-Null")
-	cmd.Env = append(os.Environ(), "VMB_LINK="+link, "VMB_OTHER="+other)
-	return cmd.Run()
+	// mklink is part of cmd.exe on supported Windows versions. Avoid requiring
+	// PowerShell 7 just to create a junction in this Windows-only test.
+	cmd := exec.Command("cmd.exe", "/d", "/c", "mklink", "/J", link, other)
+	output, err := cmd.CombinedOutput()
+	if err != nil {
+		return fmt.Errorf("create junction: %w: %s", err, strings.TrimSpace(string(output)))
+	}
+	return nil
 }
 
 func TestSensitiveTail(t *testing.T) {

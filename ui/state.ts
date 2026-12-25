@@ -87,9 +87,19 @@ export type State = {
     } | null;
   };
 };
+export type DoctorState = "ok" | "info" | "warn" | "fail";
+export type DoctorCheck = {
+  ID: string;
+  State: DoctorState;
+  Detail: string;
+};
+export type DoctorReport = {
+  Connected: boolean;
+  Checks: DoctorCheck[];
+};
 declare global {
   interface Window {
-    go: { main: { App: Record<string, (...a: any[]) => Promise<any>> } };
+    go: { main: { PublicAPI: Record<string, (...a: any[]) => Promise<any>> } };
     runtime: {
       OnFileDrop: (
         cb: (x: number, y: number, paths: string[]) => void,
@@ -103,7 +113,63 @@ declare global {
     };
   }
 }
-export const api = () => window.go.main.App;
+export const api = () => window.go.main.PublicAPI;
+// One-shot diagnosis never reuses history or remembered guest facts. Keep
+// legacy fields false even when loading an older workspace from disk.
+export const privacyForSave = (p: Privacy): Privacy => ({
+  ...p,
+  History: false,
+  Memory: false,
+  NoHistory: false,
+});
+const doctorNames: Record<string, [string, string]> = {
+  platform: ["Windows 环境", "Windows environment"],
+  windows: ["Windows 环境", "Windows environment"],
+  os: ["操作系统", "Operating system"],
+  arch: ["系统架构", "System architecture"],
+  webview2: ["WebView2 运行时", "WebView2 runtime"],
+  app: ["VMBridge 程序", "VMBridge application"],
+  example: ["离线示例", "Offline example"],
+  examples: ["离线示例", "Offline example"],
+  sample: ["离线示例", "Offline example"],
+  shipping_demo: ["运费示例", "Shipping example"],
+  workspace: ["项目文件夹", "Project folder"],
+  folder: ["项目文件夹", "Project folder"],
+  worktree: ["项目目录", "Project folder"],
+  folder_access: ["项目目录权限", "Project folder access"],
+  vmware: ["VMware Workstation", "VMware Workstation"],
+  vmrun: ["虚拟机发现工具 vmrun", "VM discovery (vmrun)"],
+  vm: ["虚拟机连接", "VM connection"],
+  virtual_machine: ["虚拟机连接", "VM connection"],
+  ssh: ["SSH 服务", "SSH service"],
+  sftp: ["SFTP 文件服务", "SFTP service"],
+  python: ["Python", "Python"],
+  python3: ["Python 3", "Python 3"],
+  pip: ["pip 依赖工具", "pip package installer"],
+  venv: ["Python 虚拟环境", "Python virtual environment"],
+  java: ["Java 运行时", "Java runtime"],
+  javac: ["Java 编译器", "Java compiler"],
+  maven: ["Maven", "Maven"],
+  mvn: ["Maven", "Maven"],
+  sha256sum: ["SHA-256 校验工具", "SHA-256 checksum tool"],
+  awk: ["文本处理工具 awk", "Text processing tool awk"],
+  node: ["Node.js", "Node.js"],
+  git: ["Git", "Git"],
+  shell: ["客户机 Shell", "Guest shell"],
+  bash: ["Bash", "Bash"],
+  sh: ["POSIX Shell", "POSIX shell"],
+  ssh_key: ["SSH 凭据", "SSH credentials"],
+  credentials: ["SSH 凭据", "SSH credentials"],
+  connection: ["虚拟机连接", "VM connection"],
+  network: ["网络与会话", "Network and session"],
+  port: ["SSH 端口", "SSH port"],
+  sandbox: ["虚拟机隔离", "VM isolation"],
+};
+export function doctorName(id: string, en: boolean) {
+  const key = id.trim().toLowerCase().replace(/[\s-]+/g, "_");
+  const known = doctorNames[key] ?? doctorNames[key.replace(/^check_/, "")];
+  return known ? known[en ? 1 : 0] : id.replace(/[_-]+/g, " ");
+}
 export const presets: Record<string, string[]> = {
   OpenAI: ["https://api.openai.com/v1", "gpt-4.1-mini"],
   DeepSeek: ["https://api.deepseek.com/v1", "deepseek-chat"],
@@ -239,12 +305,12 @@ export const messages: Record<string, string[]> = {
     "Upload complete. New version selected.",
   ],
   toolOK: [
-    "连接成功，支持工具调用。测试未执行命令。",
-    "Connected. Tool calls supported. No commands executed.",
+    "模型已响应，可用于单次诊断；测试未执行命令。",
+    "Model responded and is available for single-shot diagnosis; no commands were executed.",
   ],
   chatOK: [
-    "模型已响应，未确认工具能力。",
-    "Model responded. Tool support unconfirmed.",
+    "模型已响应，可用于单次诊断。",
+    "Model responded and is available for single-shot diagnosis.",
   ],
   aiOffline: ["模型已离线，请先选择模型模式", "Choose an AI mode first."],
   rootChanged: [

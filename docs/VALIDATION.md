@@ -1,39 +1,97 @@
-# Validation · 0.6.0 preview
+# Validation · 0.6.0 focused preview
+
+Observed on Windows x64 on 2026-12-25 in the `refocus/v0.6-core` worktree.
+These are local observations, not a claim that GitHub Actions has run or that
+every Linux guest/tool path works. The 0.5 validation record remains in Git
+history; it is not evidence for this focused scope.
 
 ## Reproduce on Windows x64
 
-Use PowerShell 7, Go 1.27.5, Node 24, npm, Python 3 and WebView2. From a fresh clone use Go on PATH. This checkout also has a private build-tool copy at .tools/go/bin. Close the application before replacing the executable.
+Use PowerShell 7, Go 1.27.5, Node 24, npm, Python 3 and WebView2. From a fresh
+clone use Go on `PATH`; this checkout also has a private tool copy at
+`.tools/go/bin`. Close VMBridge before replacing its executable.
 
 ```powershell
-Push-Location ui
-npm.cmd test
-npm.cmd run build
-Pop-Location
-go test -count=1 .
-go vet .
-./build.ps1
+./build.ps1 -IncludeMavenFixtures
+./scripts/test-maven.ps1
 ```
 
-For Maven integration, use a JDK with javac, mvn.cmd and a populated local Maven cache. In the test shell, set `$env:VMBRIDGE_MAVEN='1'` and run `go test -v -count=1 .`. The generated project sets Maven offline with empty settings. The fixture uses resources 3.3.1, compiler 3.13.0, surefire 3.5.2 and jar 3.4.2. It does not install missing dependencies. Without the flag, TestMavenRun skips. TestGuestVariableCheckWithGitShell looks for bin/sh.exe in the Git for Windows installation and skips when unavailable. It runs only the test's temporary script with synthetic environment values.
+The build runs `npm ci`, the Vitest suite, TypeScript/Vite, Go tests under the
+Maven opt-in, `go vet`, the production Go build, third-party notices, and the
+release-document copy. Without the switch, `TestMavenRun` skips. The Maven
+fixture needs JDK tools, `mvn.cmd`, and the cached plugins named in
+[RELEASING.md](RELEASING.md); it never downloads missing dependencies.
 
-TestBridgeRoundTrip runs the deliberately failing example only in an isolated folder. A fixture fixes the threshold before rerunning. Never run broad Python test discovery against the repository. The optional VMBRIDGE_LIVE=1 check is limited to local vmrun discovery and host-key negotiation before login. Never automate snapshots or restore on a real VM.
+`TestGuestVariableCheckWithGitShell` uses only its temporary script and
+synthetic environment values. `TestBridgeRoundTrip` runs the repository's
+shipping example only in a temporary folder and expects its deliberate first
+failure. Never run broad Python test discovery over the checkout. The
+`VMBRIDGE_LIVE=1` check in the regular test suite remains limited to local
+VMware discovery and host-key negotiation before login. Never snapshot or
+revert a real VM in automated tests.
 
 ## Checked locally
 
-47 top-level Go tests passed with offline Maven enabled, including the reparse test with its junction subtest. The symbolic-link subtest skipped because Windows denied creation. All 13 Vitest cases passed. TypeScript, Vite and go vet passed. These results are local and do not establish CI or live guest status.
+- **58 top-level Go tests passed** with `VMBRIDGE_MAVEN=1` on Go 1.27.5. The
+  junction subtest passed; the symbolic-link subtest skipped because this
+  Windows session cannot create one. No race build was run.
+- **14 Vitest cases in 4 files passed.** `tsc --noEmit`, Vite production build
+  and `go vet .` passed. The full `./build.ps1 -IncludeMavenFixtures` completed.
+- **The production UI was opened and inspected.** The Environment check modal
+  rendered real Doctor results through the narrowed Wails `PublicAPI` binding,
+  including the saved Ubuntu guest's SSH/SFTP/Python/pip/venv states described
+  below. Simulated Wails bindings are not used as evidence here.
 
-| Scenario | Evidence and boundary |
-| --- | --- |
-| SalesAnalysis | A temporary Windows workspace, actual Python 3.10.4, two CSV runs, one changed source on repeat, explicit pull, approval denial, separate approved automatic retrieval, verified draft save and no model request. Guest interpreter probes are fixtures. A log imitating a build marker could not add a build to the displayed steps |
-| Maven | Windows JDK 8 and Maven 3.9.14 packaged a temporary project from cache. Source-free binding, JAR manifest, SFTP upload, actual Java process, loopback TCP check, SSH channel termination and rerun were exercised. The fixture maps TERM to the process it started. Separate parser tests covered nested properties, cycles, Spring Boot dependencies and malformed XML |
-| Service bridge | A real temporary Windows TCP listener with a loopback SSH fixture. Tested bytes both ways, port conflicts, owner and source checks, simulated unsafe binding, cancellation, disconnect and manual close. Linux procfs output was simulated |
-| Security | Windows path/device cases, directory replacement, junction swap, hard links, stale edits, backups, blocked sensitive tails, DPAPI migration and bad ciphertext. Local HTTP fixtures checked AI offline, redirect refusal, strict review, body bytes, compressed evidence, provider and guest context isolation |
-| Guest variable references | Git for Windows sh ran a synthetic custom script with two exported names. A missing name stopped the script before execution. No real guest secrets were used |
-| UI | Headless Edge with simulated Wails bindings exercised empty and small layouts, workspace files, run profiles, expanded plans, structured log progress, dark settings and the approval overlay. No provider credentials or real project data were involved |
-| Windows launch | The production executable created a hidden Wails window titled VMBridge and an msedgewebview2 child under isolated application data. A window close request exited with code 0. Interactive UI testing used the separate simulated bindings above |
+### Real guest check
+
+One owner-authorized manual check used the existing saved, host-key-pinned SSH
+profile against an already running guest. The encrypted workspace was copied to
+a temporary local directory; no original workspace record or credential was
+changed. The guest was:
+
+- Ubuntu 22.04.5 LTS, Linux 6.8.0-136-generic x86_64;
+- Python 3.10.12 and pip 22.0.2; `venv`/`ensurepip` was not available.
+
+The check opened the shipping example in a temporary workspace, created a new
+remote `VMBridge-*` folder through the normal reviewed-binding API, and ran the
+default Python setup (`main.py`, `python3`, `output/`, no venv):
+
+1. SSH login and SFTP upload succeeded. The File changes plan contained only
+   the two example files.
+2. The first run was approved (`check_environment`, `run_python`) and exited 1
+   with `AssertionError`, as intended by the boundary bug. No result was listed.
+3. `main.py` was changed only in the temporary local copy through
+   `ReviewLocal`/`ApplyLocal`, with a retained backup. No guest source was
+   hand-edited.
+4. The second run was approved (`sync`, `check_environment`, `run_python`);
+   it exited 0, reported the successful three checks, and listed exactly
+   `output/shipping.csv` as the changed artifact.
+5. The CSV was previewed and pulled through `ArtifactFile`; the isolated local
+   copy had the expected CSV contents. The owned remote `VMBridge-*` folder was
+   then removed through that SSH session.
+
+Doctor read-only output on the same guest showed SSH/SFTP available, Python
+3.10.12 and pip 22.0.2, and sha256sum 8.32/awk present. It marked `venv`, Java
+and Maven as not detected. No snapshot, service forwarding, metrics, PTY,
+package install, Maven build, external model request or system-service change
+was performed.
 
 ## Not yet verified
 
-Live Linux login, PTY, real venv/pip and Linux Maven installation or build, real sshd forwarding and remote signals, OpenSSH rename and GNU checksums, Explorer drop gestures, installed IDE launch, external provider repair and VMware snapshots need separate verification. The Windows race build was unavailable with the installed 32-bit GCC. Do not treat a listening port as application health or a snapshot as a full backup.
+- A GitHub-hosted CI run of this branch, a fresh-clone build on a clean machine,
+  and a second Ubuntu/Debian/RHEL guest or a different SSH server.
+- Creating a virtual environment, installing packages from `requirements.txt`
+  or a Python package, and running Linux Maven/custom scripts on a real guest.
+  The observed Ubuntu guest lacked the `venv`/`ensurepip` module; Doctor reports
+  that limitation, and the example deliberately declares no dependencies.
+- A real external model provider, real cloud strict review, and model-assisted
+  diagnosis beyond local HTTP fixtures. The model path remains optional and is
+  off by default.
+- Windows Maven/Wrapper packaging (deferred), installed IDE launch, Explorer
+  drop gestures, a signed executable, and macOS/Linux hosts.
+- Lab capabilities removed from the default UI (metrics, service forwarding,
+  snapshots/restore, general chat/agent loops) are not part of the supported
+  preview and are not validated for release.
 
-实际 Windows 工具链已验证。SSH/SFTP 服务端、模型接口和 Linux 系统响应使用回环夹具。未连接真实客户机，未运行真实依赖安装，未修改系统服务，未创建或恢复快照。
+See [THREAT-MODEL.md](THREAT-MODEL.md) for the trust assumptions and
+[RELEASING.md](RELEASING.md) for the manual release procedure.

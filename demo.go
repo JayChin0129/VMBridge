@@ -3,21 +3,40 @@ package main
 import (
 	"embed"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
+
+	"golang.org/x/sys/windows"
 )
 
 //go:embed examples/shipping/*.py
 var example embed.FS
 
-// Create a private, editable local copy. Upload still requires the normal review.
+// Example creates a private, editable local copy under Documents/VMBridge/examples.
+// It works offline; uploading or running the copy still requires normal review.
 func (a *App) Example(id string) (string, error) {
+	a.ensureOperationContext()
+	ctx, err := a.begin()
+	if err != nil {
+		return "", err
+	}
+	defer a.end()
+
 	a.mu.Lock()
-	defer a.mu.Unlock()
-	if a.view.Busy || a.client == nil || id != a.view.Active {
+	allowed := id == "" || id == a.view.Active
+	a.mu.Unlock()
+	if !allowed {
 		return "", errors.New("offline")
 	}
-	return extractDemo(filepath.Join(filepath.Dir(a.file), "examples"))
+	if err = ctx.Err(); err != nil {
+		return "", err
+	}
+	documents, err := windows.KnownFolderPath(windows.FOLDERID_Documents, 0)
+	if err != nil {
+		return "", fmt.Errorf("documents folder unavailable: %w", err)
+	}
+	return extractDemo(filepath.Join(documents, "VMBridge", "examples"))
 }
 
 func extractDemo(parent string) (string, error) {

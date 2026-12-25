@@ -53,7 +53,7 @@ const RULES: Rule[] = [
     zh: "当前 Python 解释器中找不到所需模块。",
     nextEn:
       "Review the requirements and approve installation in the project venv.",
-    nextZh: "请核对依赖声明，在运行方案中审批项目虚拟环境的安装。",
+    nextZh: "请核对依赖声明，在运行配置中审批项目虚拟环境的安装。",
   },
   {
     id: "python-interpreter",

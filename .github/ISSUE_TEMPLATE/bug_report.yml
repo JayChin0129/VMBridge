@@ -1,0 +1,75 @@
+name: Bug report
+description: Report a reproducible problem in the focused VMBridge preview.
+title: "[Bug]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use synthetic data and redact logs before posting. Do not include credentials, real workspace files or paths, private keys, host fingerprints, terminal transcripts, or VM images.
+
+        For a security or privacy problem, follow [SECURITY.md](../../SECURITY.md) and report it privately. Do not open a public issue with sensitive details.
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      description: VMBridge version, commit, or branch.
+      placeholder: e.g. refocus/v0.6-core at 22a88d6
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Windows and guest environment
+      description: Windows version, WebView2 if known, VMware Workstation version, and Linux distribution/SSH service if relevant.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Local workspace or edit review
+        - Sync or connection
+        - Python run setup
+        - Maven or custom run setup
+        - Logs or result retrieval
+        - Optional single-shot diagnosis
+        - Build or documentation
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Give the smallest sequence that shows the problem.
+      placeholder: |
+        1. Open ...
+        2. Connect ...
+        3. Run ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual result
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Redacted diagnostics
+      description: Relevant log tail, exit status, or Doctor output only. Remove credentials and identifying paths.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I removed credentials, private paths, and real project or guest data.
+          required: true
+        - label: This is not a security or privacy report; I will use SECURITY.md for those.
+          required: true

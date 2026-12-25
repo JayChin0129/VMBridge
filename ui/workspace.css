@@ -405,3 +405,313 @@ footer button {
     margin-bottom: 6px;
   }
 }
+
+/* Focused entry: local project -> existing VM -> reviewed results */
+.welcome.hero {
+  width: min(100%, 760px);
+  text-align: left;
+  margin: auto;
+  padding-bottom: 2vh;
+}
+.hero-eyebrow {
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+.hero h1 {
+  font-size: clamp(28px, 3.6vw, 42px);
+  line-height: 1.22;
+  letter-spacing: -1px;
+  font-weight: 640;
+  max-width: 740px;
+  margin: 12px 0 14px;
+}
+.hero .hero-lead {
+  font-size: 15px;
+  line-height: 1.75;
+  color: var(--muted);
+  max-width: 660px;
+  margin: 0 0 22px;
+}
+.hero-actions {
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.hero-actions button {
+  padding: 11px 16px;
+  font-size: 14px;
+}
+.hero-actions .outline {
+  background: var(--bg);
+}
+.hero-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  max-width: 690px;
+  padding: 11px 13px;
+  margin-bottom: 22px;
+  color: var(--accent);
+  background: var(--tint);
+  border-radius: 9px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.hero-note svg {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  flex: none;
+}
+.hero-note span {
+  white-space: normal;
+  overflow: visible;
+}
+.hero-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  max-width: 690px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hero-steps li {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: normal;
+}
+.hero-steps strong {
+  color: var(--accent);
+  font: 600 11px/1 Consolas, monospace;
+  letter-spacing: 0.05em;
+}
+.hero-status {
+  min-height: 1.65em;
+  margin: 15px 0 0;
+}
+
+/* Settings and run setup: routine controls first, uncommon ones folded away */
+.modal h3 {
+  margin: 4px 0 8px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.advancedConfig {
+  margin: 8px 0 12px;
+  border-top: 1px solid var(--line);
+}
+.advancedConfig > summary {
+  padding: 10px 0;
+  margin: 0;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 13px;
+}
+.advancedConfig[open] > summary {
+  color: var(--accent);
+}
+
+/* Read-only environment check */
+.doctor-summary {
+  margin: 2px 0 12px;
+}
+.doctor-loading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0;
+  color: var(--muted);
+}
+.doctor-loading svg {
+  width: 16px;
+  height: 16px;
+}
+.doctorChecks {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0;
+}
+.doctorCheck {
+  display: grid;
+  grid-template-columns: 9px minmax(145px, 0.75fr) minmax(0, 1.8fr);
+  gap: 10px;
+  align-items: start;
+  padding: 11px 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.doctorDot {
+  width: 9px;
+  height: 9px;
+  margin-top: 4px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.doctorCheck[data-state="ok"] .doctorDot {
+  background: #23ad85;
+}
+.doctorCheck[data-state="info"] .doctorDot {
+  background: #4d8dca;
+}
+.doctorCheck[data-state="warn"] .doctorDot {
+  background: #d29038;
+}
+.doctorCheck[data-state="fail"] .doctorDot {
+  background: #d0473c;
+}
+.doctorCheckName {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.doctorCheckName strong {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.doctorCheckName small {
+  color: var(--muted);
+  font: 11px/1.4 Consolas, monospace;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.doctorCheckBody {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+.doctorState {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 650;
+}
+.doctorCheck[data-state="ok"] .doctorState {
+  color: var(--accent);
+}
+.doctorCheck[data-state="info"] .doctorState {
+  color: #4d8dca;
+}
+.doctorCheck[data-state="warn"] .doctorState {
+  color: var(--warn);
+}
+.doctorCheck[data-state="fail"] .doctorState {
+  color: #d0473c;
+}
+.doctorCheckBody code {
+  padding: 0;
+  color: var(--muted);
+  background: none;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: 12px/1.55 Consolas, monospace;
+  user-select: text;
+}
+.doctor-actions {
+  align-items: center;
+  margin-top: 14px;
+}
+.doctor-actions i {
+  flex: 1;
+}
+.doctor-actions small {
+  flex: 1 1 230px;
+  white-space: normal;
+  overflow: visible;
+  line-height: 1.55;
+}
+.doctor-error {
+  margin: 10px 0;
+}
+
+/* Optional single-shot text diagnosis from the Issues drawer or a run result */
+.assist-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  margin: 0 0 10px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  border-radius: 8px;
+}
+.assist-note svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  color: var(--accent);
+}
+.assist-note p {
+  margin: 0;
+  color: var(--ink);
+  font-size: 12px;
+}
+.assistText {
+  height: 26vh;
+  min-height: 130px;
+}
+.assist-actions {
+  margin: 8px 0 10px;
+}
+.assist-actions i {
+  flex: 1;
+}
+.assist-limits {
+  margin: 0;
+  font-size: 11px;
+}
+.assist-result {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.assist-result strong {
+  font-size: 13px;
+  font-weight: 600;
+}
+.assist-result pre {
+  max-height: 36vh;
+}
+.assist-error {
+  margin: 10px 0;
+}
+@media (max-width: 700px) {
+  .hero-steps {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .doctorCheck {
+    grid-template-columns: 9px minmax(0, 1fr);
+  }
+  .doctorCheckBody {
+    grid-column: 2;
+  }
+}
+@media (max-height: 700px) {
+  .hero h1 {
+    font-size: 29px;
+    margin: 8px 0 10px;
+  }
+  .hero .hero-lead {
+    margin-bottom: 14px;
+  }
+  .hero-note {
+    margin-bottom: 14px;
+  }
+}
